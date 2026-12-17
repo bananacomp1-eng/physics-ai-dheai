@@ -5,9 +5,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [ChatEntity::class, MessageEntity::class, TaskEntity::class], version = 1, exportSchema = false)
+@Database(entities = [ConversationEntity::class, MessageEntity::class, TaskEntity::class], version = 1, exportSchema = false)
 abstract class PhysicsDatabase : RoomDatabase() {
-    abstract fun chatDao(): ChatDao
+    abstract fun conversationDao(): ConversationDao
     abstract fun messageDao(): MessageDao
     abstract fun taskDao(): TaskDao
 

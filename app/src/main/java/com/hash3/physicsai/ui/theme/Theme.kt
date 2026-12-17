@@ -13,27 +13,27 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PurplePrimary,
-    secondary = AccentCyan,
-    background = DarkBackground,
-    surface = CardDark,
+    primary = PhysicsPrimary,
+    secondary = PhysicsSecondary,
+    tertiary = PhysicsTertiary,
+    background = PhysicsBackgroundDark,
+    surface = PhysicsSurfaceDark,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onBackground = TextPrimaryDark,
-    onSurface = TextPrimaryDark,
-    error = AccentOrange
+    onSecondary = Color.Black,
+    onBackground = Color(0xFFE0E0E0),
+    onSurface = Color(0xFFE0E0E0)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PurplePrimary,
-    secondary = AccentCyan,
-    background = LightBackground,
-    surface = Color.White,
+    primary = PhysicsPrimary,
+    secondary = PhysicsSecondary,
+    tertiary = PhysicsTertiary,
+    background = PhysicsBackgroundLight,
+    surface = PhysicsSurfaceLight,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onBackground = TextPrimaryLight,
-    onSurface = TextPrimaryLight,
-    error = AccentOrange
+    onSecondary = Color.Black,
+    onBackground = Color(0xFF1C1B1F),
+    onSurface = Color(0xFF1C1B1F)
 )
 
 @Composable
@@ -48,10 +48,8 @@ fun PhysicsAITheme(
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
             window.navigationBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
-            }
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
