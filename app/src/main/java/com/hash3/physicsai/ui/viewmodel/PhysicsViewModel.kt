@@ -43,7 +43,12 @@ class PhysicsViewModel(application: Application) : AndroidViewModel(application)
     init {
         viewModelScope.launch {
             getApplication<Application>().dataStore.data.collect { prefs ->
-                _apiKey.value = prefs[API_KEY_PREF] ?: ""
+                val storedKey = prefs[API_KEY_PREF]
+                if (storedKey.isNullOrBlank()) {
+                    _apiKey.value = ""
+                } else {
+                    _apiKey.value = storedKey
+                }
             }
         }
     }
@@ -84,7 +89,6 @@ class PhysicsViewModel(application: Application) : AndroidViewModel(application)
 
         viewModelScope.launch {
             repository.saveMessage(convId, "user", text)
-            // AI response
             val aiReply = repository.askGemini(_apiKey.value, text)
             repository.saveMessage(convId, "model", aiReply)
         }

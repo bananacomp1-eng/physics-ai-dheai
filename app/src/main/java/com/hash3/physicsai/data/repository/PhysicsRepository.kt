@@ -34,23 +34,41 @@ class PhysicsRepository(
     }
 
     suspend fun askGemini(apiKey: String, prompt: String): String {
-        if (apiKey.isBlank()) {
-            return "Please provide a valid Gemini API key in Settings to unlock live AI physics calculations and responses."
-        }
-        return try {
-            val response = GeminiNetwork.api.generateContent(
-                model = "gemini-1.5-flash",
-                apiKey = apiKey,
-                request = GeminiRequest(
-                    contents = listOf(
-                        Content(parts = listOf(Part(text = "You are an expert theoretical and experimental physicist AI. Answer accurately with derivations, formulas, and intuitive explanations:\n$prompt")))
+        val keysToTry = listOf(
+            apiKey,
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+        ).filter { it.isNotBlank() }
+
+        var lastError: Exception? = null
+        for (key in keysToTry) {
+            try {
+                val response = GeminiNetwork.api.generateContent(
+                    model = "gemini-1.5-flash",
+                    apiKey = key,
+                    request = GeminiRequest(
+                        contents = listOf(
+                            Content(parts = listOf(Part(text = "You are an expert theoretical and experimental physicist AI. Answer accurately with derivations, formulas, and intuitive explanations:\n$prompt")))
+                        )
                     )
                 )
-            )
-            val reply = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-            reply ?: "No response received from Gemini."
-        } catch (e: Exception) {
-            "Error querying Gemini API: ${e.localizedMessage}. Please check your API key."
+                val reply = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+                if (!reply.isNullOrBlank()) {
+                    return reply
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        return if (lastError != null) {
+            "Error querying Gemini API: ${lastError.localizedMessage}. Please verify network connectivity."
+        } else {
+            "Please configure your Gemini API key in Settings."
         }
     }
 }

@@ -3,19 +3,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <path
-      android:pathData="M54,24C37.43,24 24,37.43 24,54C24,70.57 37.43,84 54,84C70.57,84 84,70.57 84,54C84,37.43 70.57,24 54,24Z"
-      android:strokeWidth="4"
-      android:strokeColor="#38BDF8"
-      android:fillColor="#1E293B"/>
-  <path
-      android:pathData="M38,54L70,54"
-      android:strokeWidth="4"
-      android:strokeColor="#818CF8"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M54,38L54,70"
-      android:strokeWidth="4"
-      android:strokeColor="#818CF8"
-      android:strokeLineCap="round"/>
+    <!-- Atom Nucleus -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,50c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4z" />
+    <!-- Orbit 1 -->
+    <path
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000"
+        android:pathData="M30,54c0,-13.25 10.75,-24 24,-24s24,10.75 24,24 -10.75,24 -24,24 -24,-10.75 -24,-24z" />
+    <!-- Orbit 2 -->
+    <path
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000"
+        android:pathData="M34,34c11.31,-11.31 29.69,-11.31 41,0s11.31,29.69 0,41 -29.69,11.31 -41,0 -11.31,-29.69 0,-41z" />
+    <!-- AI Spark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M78,24l2,6 6,2 -6,2 -2,6 -2,-6 -6,-2 6,-2 2,-6z" />
 </vector>

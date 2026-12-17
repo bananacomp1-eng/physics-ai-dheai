@@ -30,9 +30,14 @@ fun ImageGenScreen(
                     IconButton(onClick = onBackClicked) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                )
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -43,7 +48,8 @@ fun ImageGenScreen(
         ) {
             Text(
                 text = "Harmonic Oscillator Wavefunction",
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -58,7 +64,10 @@ fun ImageGenScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp),
-                shape = MaterialTheme.shapes.large
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             ) {
                 Box(
                     modifier = Modifier
@@ -118,7 +127,11 @@ fun ImageGenScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Text(text = "Frequency Multiplier: ${frequency.toInt()}x", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = "Frequency Multiplier: ${frequency.toInt()}x",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Slider(
                 value = frequency,

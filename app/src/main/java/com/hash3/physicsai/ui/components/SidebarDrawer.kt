@@ -26,7 +26,8 @@ fun SidebarDrawer(
     onSettingsClicked: () -> Unit
 ) {
     ModalDrawerSheet(
-        modifier = Modifier.width(300.dp)
+        modifier = Modifier.width(300.dp),
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -48,7 +49,8 @@ fun SidebarDrawer(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Physics AI",
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -97,7 +99,7 @@ fun SidebarDrawer(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            Divider()
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
@@ -118,7 +120,7 @@ fun SidebarDrawer(
                             .fillMaxWidth()
                             .clickable { onConversationSelected(conv.id) },
                         shape = MaterialTheme.shapes.medium,
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Row(
                             modifier = Modifier
@@ -130,6 +132,7 @@ fun SidebarDrawer(
                             Text(
                                 text = conv.title,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1
                             )

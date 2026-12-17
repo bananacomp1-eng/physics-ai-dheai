@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewChatWelcomeScreen(
     onSuggestionClicked: (String) -> Unit,
@@ -33,9 +34,13 @@ fun NewChatWelcomeScreen(
                     IconButton(onClick = onMenuClicked) {
                         Icon(Icons.Rounded.Menu, contentDescription = "Menu")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -55,7 +60,8 @@ fun NewChatWelcomeScreen(
             Text(
                 text = "Explore the Universe with AI",
                 style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -69,6 +75,7 @@ fun NewChatWelcomeScreen(
             Text(
                 text = "Suggested Prompts",
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.align(Alignment.Start)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -80,7 +87,10 @@ fun NewChatWelcomeScreen(
                 items(suggestions) { prompt ->
                     ElevatedCard(
                         onClick = { onSuggestionClicked(prompt) },
-                        shape = MaterialTheme.shapes.medium
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.elevatedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
                     ) {
                         Row(
                             modifier = Modifier
@@ -91,12 +101,13 @@ fun NewChatWelcomeScreen(
                             Icon(
                                 Icons.Rounded.Lightbulb,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary
+                                tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
                                 text = prompt,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
