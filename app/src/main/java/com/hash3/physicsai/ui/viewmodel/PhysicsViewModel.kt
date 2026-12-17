@@ -1,116 +1,70 @@
 package com.hash3.physicsai.ui.viewmodel
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hash3.physicsai.data.local.ChatEntity
 import com.hash3.physicsai.data.local.MessageEntity
-import com.hash3.physicsai.data.local.PhysicsDatabase
 import com.hash3.physicsai.data.local.TaskEntity
 import com.hash3.physicsai.data.repository.PhysicsRepository
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PhysicsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository: PhysicsRepository
-    val chats: StateFlow<List<ChatEntity>>
-    val tasks: StateFlow<List<TaskEntity>>
+    private val repository = PhysicsRepository(application)
 
-    private val prefs = application.getSharedPreferences("physics_prefs", Context.MODE_PRIVATE)
+    val apiKey: StateFlow<String> = repository.apiKeyFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+    val model: StateFlow<String> = repository.modelFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "gemini-1.5-flash")
 
-    private val _apiKey = MutableStateFlow(prefs.getString("api_key", "") ?: "")
-    val apiKey: StateFlow<String> = _apiKey.asStateFlow()
+    val chats: StateFlow<List<ChatEntity>> = repository.getAllChats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val tasks: StateFlow<List<TaskEntity>> = repository.getAllTasks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _selectedChatId = MutableStateFlow<Long?>(null)
-    val selectedChatId: StateFlow<Long?> = _selectedChatId.asStateFlow()
-
-    private val _currentMessages = MutableStateFlow<List<MessageEntity>>(emptyList())
-    val currentMessages: StateFlow<List<MessageEntity>> = _currentMessages.asStateFlow()
-
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-
-    init {
-        val db = PhysicsDatabase.getDatabase(application)
-        repository = PhysicsRepository(db.chatDao(), db.messageDao(), db.taskDao())
-        chats = repository.allChats.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-        tasks = repository.allTasks.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    fun saveApiKey(key: String) {
+        viewModelScope.launch { repository.saveApiKey(key) }
     }
 
-    fun setApiKey(key: String) {
-        _apiKey.value = key
-        prefs.edit().putString("api_key", key).apply()
+    fun saveModel(m: String) {
+        viewModelScope.launch { repository.saveModel(m) }
     }
 
-    fun selectChat(chatId: Long?) {
-        _selectedChatId.value = chatId
-        if (chatId != null) {
-            viewModelScope.launch {
-                repository.getMessagesForChat(chatId).collect { msgs ->
-                    _currentMessages.value = msgs
-                }
-            }
-        } else {
-            _currentMessages.value = emptyList()
-        }
-    }
-
-    fun createNewChat(title: String, onCreated: (Long) -> Unit = {}) {
+    fun createChat(title: String, onCreated: (Long) -> Unit) {
         viewModelScope.launch {
             val id = repository.createChat(title)
-            selectChat(id)
             onCreated(id)
         }
     }
 
-    fun deleteChat(chat: ChatEntity) {
-        viewModelScope.launch {
-            if (_selectedChatId.value == chat.id) {
-                selectChat(null)
-            }
-            repository.deleteChat(chat)
-        }
+    fun deleteChat(chatId: Long) {
+        viewModelScope.launch { repository.deleteChat(chatId) }
     }
 
-    fun sendMessage(prompt: String, imageUrl: String? = null) {
-        val chatId = _selectedChatId.value ?: run {
-            viewModelScope.launch {
-                val newId = repository.createChat(prompt.take(30))
-                selectChat(newId)
-                sendPromptToChat(newId, prompt, imageUrl)
-            }
-            return
-        }
-        sendPromptToChat(chatId, prompt, imageUrl)
+    fun getMessages(chatId: Long): StateFlow<List<MessageEntity>> {
+        return repository.getMessages(chatId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
-    private fun sendPromptToChat(chatId: Long, prompt: String, imageUrl: String?) {
+    fun sendMessage(chatId: Long, text: String, currentKey: String, currentModel: String) {
         viewModelScope.launch {
-            _isLoading.value = true
-            val response = if (_apiKey.value.isBlank()) {
-                "[Demo Mode] Physics AI Response to: $prompt\n\n(Please set your Gemini API Key in Settings for live AI responses)."
+            repository.sendMessage(chatId, "user", text)
+            val aiResponse = if (currentKey.isBlank()) {
+                "Please configure your Gemini API key in Settings to get real AI physics responses."
             } else {
-                repository.fetchAiResponse(_apiKey.value, prompt)
+                repository.queryGemini(currentKey, currentModel, text)
             }
-            repository.addMessage(chatId, prompt, response, imageUrl)
-            _isLoading.value = false
+            repository.sendMessage(chatId, "ai", aiResponse)
         }
     }
 
-    fun addTask(title: String, description: String, dueDate: Long) {
+    fun addTask(title: String, desc: String) {
         viewModelScope.launch {
-            repository.addTask(title, description, dueDate)
+            repository.insertTask(TaskEntity(title = title, description = desc, status = "In Progress", progress = 0.5f))
         }
     }
 
-    fun deleteTask(task: TaskEntity) {
+    fun updateTask(id: Long, status: String, progress: Float) {
         viewModelScope.launch {
-            repository.deleteTask(task)
+            repository.updateTaskStatus(id, status, progress)
         }
     }
 }

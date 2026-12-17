@@ -20,7 +20,7 @@ abstract class PhysicsDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     PhysicsDatabase::class.java,
-                    "physics_ai_database"
+                    "physics_ai_db"
                 ).build()
                 INSTANCE = instance
                 instance

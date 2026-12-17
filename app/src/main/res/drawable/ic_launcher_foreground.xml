@@ -1,26 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Atom Orbit 1 -->
     <path
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFF"
-        android:fillColor="#00000000"
-        android:pathData="M54,24 C38.5,24 26,37 26,54 C26,71 38.5,84 54,84 C69.5,84 82,71 82,54 C82,37 69.5,24 54,24 Z"/>
-    <!-- Atom Orbit 2 (Rotated/Elliptical representation) -->
+        android:fillColor="#00E5FF"
+        android:pathData="M54,20 C35.2,20 20,35.2 20,54 C20,72.8 35.2,88 54,88 C72.8,88 88,72.8 88,54 C88,35.2 72.8,20 54,20 Z M54,80 C39.6,80 28,68.4 28,54 C28,39.6 39.6,28 54,28 C68.4,28 80,39.6 80,54 C80,68.4 68.4,80 54,80 Z" />
     <path
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFF"
-        android:fillColor="#00000000"
-        android:pathData="M30,30 C45,20 70,35 78,54 C86,73 63,88 30,78 C30,78 24,70 30,30 Z"/>
-    <!-- Nucleus Center -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,48 C50.686,48 48,50.686 48,54 C48,57.314 50.686,60 54,60 C57.314,60 60,57.314 60,54 C60,50.686 57.314,48 54,48 Z"/>
-    <!-- AI Spark star top-right -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M78,26 L79.5,31 L84,32.5 L79.5,34 L78,39 L76.5,34 L72,32.5 L76.5,31 Z"/>
+        android:fillColor="#7C4DFF"
+        android:pathData="M54,36 C44.1,36 36,44.1 36,54 C36,63.9 44.1,72 54,72 C63.9,72 72,63.9 72,54 C72,44.1 63.9,36 54,36 Z" />
 </vector>
