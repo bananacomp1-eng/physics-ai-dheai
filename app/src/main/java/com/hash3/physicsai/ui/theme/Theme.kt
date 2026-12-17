@@ -1,6 +1,7 @@
 package com.hash3.physicsai.ui.theme
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -12,25 +13,33 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = ElectricBlue,
-    secondary = BrightCyan,
-    background = SlateBackground,
-    surface = CardSurfaceDark,
-    onPrimary = TextPrimaryDark,
+    primary = NeonCyan,
+    onPrimary = DeepSpaceNavy,
+    primaryContainer = ElectricBlue,
+    onPrimaryContainer = TextPrimaryDark,
+    secondary = ElectricBlue,
     onSecondary = TextPrimaryDark,
+    background = DeepSpaceNavy,
     onBackground = TextPrimaryDark,
-    onSurface = TextPrimaryDark
+    surface = SurfaceDark,
+    onSurface = TextPrimaryDark,
+    surfaceVariant = CardDark,
+    onSurfaceVariant = TextSecondaryDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = ElectricBlue,
-    secondary = BrightCyan,
-    background = LightBackground,
-    surface = CardSurfaceLight,
-    onPrimary = TextPrimaryDark,
-    onSecondary = TextPrimaryDark,
+    primary = NeonCyanLight,
+    onPrimary = CleanWhite,
+    primaryContainer = ElectricBlueLight,
+    onPrimaryContainer = CleanWhite,
+    secondary = ElectricBlueLight,
+    onSecondary = CleanWhite,
+    background = SurfaceLight,
     onBackground = TextPrimaryLight,
-    onSurface = TextPrimaryLight
+    surface = CleanWhite,
+    onSurface = TextPrimaryLight,
+    surfaceVariant = CardLight,
+    onSurfaceVariant = TextSecondaryLight
 )
 
 @Composable
@@ -45,14 +54,17 @@ fun PhysicsAITheme(
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
             window.navigationBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
         }
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = PhysicsTypography,
-        shapes = PhysicsShapes,
+        typography = Typography,
+        shapes = Shapes,
         content = content
     )
 }

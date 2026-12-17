@@ -5,30 +5,26 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "conversations")
 data class ConversationEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0L,
+    @PrimaryKey val id: String,
     val title: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long
 )
 
 @Entity(tableName = "messages")
 data class MessageEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0L,
-    val conversationId: Long,
-    val text: String,
-    val isUser: Boolean,
-    val timestamp: Long = System.currentTimeMillis()
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val conversationId: String,
+    val prompt: String,
+    val response: String,
+    val timestamp: Long
 )
 
 @Entity(tableName = "tasks")
 data class PhysicsTaskEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0L,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val description: String,
-    val formulaUsed: String,
-    val solution: String,
-    val isCompleted: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val category: String,
+    val solved: Boolean,
+    val solutionText: String
 )

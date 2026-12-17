@@ -12,38 +12,32 @@ interface ConversationDao {
     fun getAllConversations(): Flow<List<ConversationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertConversation(conversation: ConversationEntity): Long
+    suspend fun insertConversation(conversation: ConversationEntity)
 
-    @Query("DELETE FROM conversations WHERE id = :id")
-    suspend fun deleteConversation(id: Long)
-
-    @Query("DELETE FROM conversations")
-    suspend fun deleteAllConversations()
+    @Query("DELETE FROM conversations WHERE id = :conversationId")
+    suspend fun deleteConversation(conversationId: String)
 }
 
 @Dao
 interface MessageDao {
-    @Query("SELECT * FROM messages WHERE conversationId = :convId ORDER BY timestamp ASC")
-    fun getMessagesForConversation(convId: Long): Flow<List<MessageEntity>>
+    @Query("SELECT * FROM messages WHERE conversationId = :conversationId ORDER BY timestamp ASC")
+    fun getMessagesForConversation(conversationId: String): Flow<List<MessageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMessage(message: MessageEntity): Long
+    suspend fun insertMessage(message: MessageEntity)
 
-    @Query("DELETE FROM messages WHERE conversationId = :convId")
-    suspend fun deleteMessagesForConversation(convId: Long)
+    @Query("DELETE FROM messages WHERE conversationId = :conversationId")
+    suspend fun deleteMessagesForConversation(conversationId: String)
 }
 
 @Dao
 interface PhysicsTaskDao {
-    @Query("SELECT * FROM tasks ORDER BY createdAt DESC")
+    @Query("SELECT * FROM tasks")
     fun getAllTasks(): Flow<List<PhysicsTaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: PhysicsTaskEntity): Long
+    suspend fun insertTask(task: PhysicsTaskEntity)
 
-    @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :id")
-    suspend fun updateTaskCompletion(id: Long, isCompleted: Boolean)
-
-    @Query("DELETE FROM tasks WHERE id = :id")
-    suspend fun deleteTask(id: Long)
+    @Query("UPDATE tasks SET solved = :solved WHERE id = :taskId")
+    suspend fun updateTaskSolved(taskId: Long, solved: Boolean)
 }

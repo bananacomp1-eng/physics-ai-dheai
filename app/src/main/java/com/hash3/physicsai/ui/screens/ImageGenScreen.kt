@@ -2,7 +2,7 @@ package com.hash3.physicsai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -10,57 +10,92 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageGenScreen(
-    onOpenDrawer: () -> Unit
+    onBack: () -> Unit
 ) {
-    var prompt by remember { mutableStateOf("") }
-    var selectedDiagram by remember { mutableStateOf<String?>(null) }
+    var promptText by remember { mutableStateOf("Quantum entanglement visualization in 3D spacetime") }
+    var currentImagePrompt by remember { mutableStateOf("Quantum entanglement visualization in 3D spacetime") }
     var isGenerating by remember { mutableStateOf(false) }
-
-    val sampleDiagrams = listOf(
-        "Quantum Wavefunction Superposition" to "https://picsum.photos/seed/physics1/600/400",
-        "Black Hole Event Horizon" to "https://picsum.photos/seed/physics2/600/400",
-        "Double Slit Interference Pattern" to "https://picsum.photos/seed/physics3/600/400",
-        "Magnetic Field Lines Toroid" to "https://picsum.photos/seed/physics4/600/400"
-    )
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Physics Diagram Generator") },
+                title = { Text("Physics Diagram Generator", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onOpenDrawer) {
-                        Icon(imageVector = Icons.Rounded.Menu, contentDescription = "Menu")
+                    IconButton(onClick = onBack) {
+                        Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         }
-    ) { paddingVals ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingVals)
+                .padding(paddingValues)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            ElevatedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp),
+                shape = MaterialTheme.shapes.large
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isGenerating) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Rendering physics illustration...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        val seed = currentImagePrompt.hashCode().let { if (it < 0) -it else it } % 1000
+                        AsyncImage(
+                            model = "https://picsum.photos/seed/$seed/600/400",
+                            contentDescription = "Physics Diagram",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             OutlinedTextField(
-                value = prompt,
-                onValueChange = { prompt = it },
+                value = promptText,
+                onValueChange = { promptText = it },
+                label = { Text("Diagram Description") },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Describe physics diagram (e.g., cyclotron accelerator)...") },
                 shape = MaterialTheme.shapes.medium
             )
 
+            Spacer(modifier = Modifier.height(16.dp))
+
             Button(
                 onClick = {
-                    if (prompt.isNotBlank()) {
+                    if (promptText.isNotBlank()) {
                         isGenerating = true
-                        selectedDiagram = "https://picsum.photos/seed/${prompt.hashCode()}/600/400"
+                        currentImagePrompt = promptText
                         isGenerating = false
                     }
                 },
@@ -69,64 +104,7 @@ fun ImageGenScreen(
             ) {
                 Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Generate Diagram")
-            }
-
-            if (isGenerating) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            if (selectedDiagram != null) {
-                ElevatedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(240.dp),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    AsyncImage(
-                        model = selectedDiagram,
-                        contentDescription = "Generated Diagram",
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Preset Physics Visualizations",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                sampleDiagrams.forEach { (title, url) ->
-                    Surface(
-                        onClick = { selectedDiagram = url },
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Image,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                            }
-                            Icon(imageVector = Icons.Rounded.ChevronRight, contentDescription = null)
-                        }
-                    }
-                }
+                Text(text = "Generate Diagram")
             }
         }
     }
