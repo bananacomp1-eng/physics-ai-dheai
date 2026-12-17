@@ -1,59 +1,55 @@
 package com.hash3.physicsai.data.local
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface ChatDao {
-    @Query("SELECT * FROM chats ORDER BY createdAt DESC")
-    fun getAllChats(): Flow<List<ChatEntity>>
+interface ConversationDao {
+    @Query("SELECT * FROM conversations ORDER BY timestamp DESC")
+    fun getAllConversations(): Flow<List<ConversationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertChat(chat: ChatEntity): Long
+    suspend fun insertConversation(conversation: ConversationEntity)
 
-    @Query("DELETE FROM chats WHERE id = :chatId")
-    suspend fun deleteChat(chatId: Long)
+    @Query("DELETE FROM conversations WHERE id = :id")
+    suspend fun deleteConversation(id: String)
 }
 
 @Dao
 interface MessageDao {
-    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY timestamp ASC")
-    fun getMessagesForChat(chatId: Long): Flow<List<MessageEntity>>
+    @Query("SELECT * FROM messages WHERE conversationId = :convId ORDER BY timestamp ASC")
+    fun getMessagesForConversation(convId: String): Flow<List<MessageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMessage(message: MessageEntity): Long
+    suspend fun insertMessage(message: MessageEntity)
 
-    @Query("DELETE FROM messages WHERE chatId = :chatId")
-    suspend fun deleteMessagesForChat(chatId: Long)
+    @Query("DELETE FROM messages WHERE conversationId = :convId")
+    suspend fun deleteMessagesForConversation(convId: String)
 }
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY dueDate ASC")
+    @Query("SELECT * FROM tasks ORDER BY dueDate DESC")
     fun getAllTasks(): Flow<List<TaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntity): Long
+    suspend fun insertTask(task: TaskEntity)
 
-    @Delete
-    suspend fun deleteTask(task: TaskEntity)
-
-    @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :taskId")
-    suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean)
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun deleteTask(id: Long)
 }
 
 @Dao
-interface GeneratedImageDao {
+interface ImageDao {
     @Query("SELECT * FROM generated_images ORDER BY timestamp DESC")
     fun getAllImages(): Flow<List<GeneratedImageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertImage(image: GeneratedImageEntity): Long
+    suspend fun insertImage(image: GeneratedImageEntity)
 
-    @Delete
-    suspend fun deleteImage(image: GeneratedImageEntity)
+    @Query("DELETE FROM generated_images WHERE id = :id")
+    suspend fun deleteImage(id: Long)
 }

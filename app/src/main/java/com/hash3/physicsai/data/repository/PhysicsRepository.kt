@@ -6,67 +6,81 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hash3.physicsai.data.api.GeminiApiService
 import com.hash3.physicsai.data.api.GeminiRequest
-import com.hash3.physicsai.data.api.Content
-import com.hash3.physicsai.data.api.Part
 import com.hash3.physicsai.data.local.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
-class PhysicsRepository(private val db: PhysicsDatabase, private val context: Context) {
-    private val apiService = GeminiApiService.create()
-
-    private object PreferencesKeys {
+class PhysicsRepository(
+    private val context: Context,
+    private val db: PhysicsDatabase,
+    private val apiService: GeminiApiService
+) {
+    companion object {
         val API_KEY = stringPreferencesKey("api_key")
+        val MODEL_NAME = stringPreferencesKey("model_name")
     }
 
-    val apiKeyFlow: Flow<String> = context.dataStore.data.map { prefs ->
-        prefs[PreferencesKeys.API_KEY] ?: ""
-    }
+    val apiKeyFlow: Flow<String> = context.dataStore.data.map { it[API_KEY] ?: "" }
+    val modelNameFlow: Flow<String> = context.dataStore.data.map { it[MODEL_NAME] ?: "gemini-1.5-flash" }
 
     suspend fun saveApiKey(key: String) {
-        context.dataStore.edit { prefs ->
-            prefs[PreferencesKeys.API_KEY] = key
+        context.dataStore.edit { it[API_KEY] = key }
+    }
+
+    suspend fun saveModelName(model: String) {
+        context.dataStore.edit { it[MODEL_NAME] = model }
+    }
+
+    // Conversations & Messages
+    fun getAllConversations(): Flow<List<ConversationEntity>> = db.conversationDao().getAllConversations()
+    fun getMessages(convId: String): Flow<List<MessageEntity>> = db.messageDao().getMessagesForConversation(convId)
+
+    suspend fun createConversation(id: String, title: String) {
+        db.conversationDao().insertConversation(ConversationEntity(id, title, System.currentTimeMillis()))
+    }
+
+    suspend fun deleteConversation(id: String) {
+        db.messageDao().deleteMessagesForConversation(id)
+        db.conversationDao().deleteConversation(id)
+    }
+
+    suspend fun sendMessage(convId: String, userText: String, apiKey: String, model: String): String {
+        val userMsg = MessageEntity(conversationId = convId, sender = "user", text = userText, timestamp = System.currentTimeMillis())
+        db.messageDao().insertMessage(userMsg)
+
+        val replyText = if (apiKey.isBlank()) {
+            "Please configure your Gemini API Key in Settings to chat with Physics AI."
+        } else {
+            try {
+                val req = GeminiRequest(
+                    contents = listOf(
+                        GeminiRequest.Content(
+                            role = "user",
+                            parts = listOf(GeminiRequest.Content.Part(text = userText))
+                        )
+                    )
+                )
+                val response = apiService.generateContent(model, apiKey, req)
+                response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: "No response from AI."
+            } catch (e: Exception) {
+                "Error connecting to AI: ${e.localizedMessage}"
+            }
         }
-    }
 
-    // Chats & Messages
-    fun getAllChats(): Flow<List<ChatEntity>> = db.chatDao().getAllChats()
-    fun getMessagesForChat(chatId: Long): Flow<List<MessageEntity>> = db.messageDao().getMessagesForChat(chatId)
-
-    suspend fun createNewChat(title: String): Long {
-        return db.chatDao().insertChat(ChatEntity(title = title))
-    }
-
-    suspend fun deleteChat(chatId: Long) {
-        db.messageDao().deleteMessagesForChat(chatId)
-        db.chatDao().deleteChat(chatId)
-    }
-
-    suspend fun addMessage(chatId: Long, sender: String, text: String, imageUrl: String? = null): Long {
-        return db.messageDao().insertMessage(MessageEntity(chatId = chatId, sender = sender, text = text, imageUrl = imageUrl))
-    }
-
-    suspend fun askGemini(apiKey: String, prompt: String): String {
-        return try {
-            val request = GeminiRequest(contents = listOf(Content(parts = listOf(Part(text = prompt)))))
-            val response = apiService.generateContent(apiKey = apiKey, request = request)
-            response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-                ?: "No response generated."
-        } catch (e: Exception) {
-            "Error communicating with Gemini AI: ${e.localizedMessage}"
-        }
+        val modelMsg = MessageEntity(conversationId = convId, sender = "model", text = replyText, timestamp = System.currentTimeMillis())
+        db.messageDao().insertMessage(modelMsg)
+        return replyText
     }
 
     // Tasks
     fun getAllTasks(): Flow<List<TaskEntity>> = db.taskDao().getAllTasks()
     suspend fun insertTask(task: TaskEntity) = db.taskDao().insertTask(task)
-    suspend fun deleteTask(task: TaskEntity) = db.taskDao().deleteTask(task)
-    suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean) = db.taskDao().updateTaskCompletion(taskId, isCompleted)
+    suspend fun deleteTask(id: Long) = db.taskDao().deleteTask(id)
 
-    // Generated Images
-    fun getAllGeneratedImages(): Flow<List<GeneratedImageEntity>> = db.generatedImageDao().getAllImages()
-    suspend fun insertGeneratedImage(image: GeneratedImageEntity) = db.generatedImageDao().insertImage(image)
-    suspend fun deleteGeneratedImage(image: GeneratedImageEntity) = db.generatedImageDao().deleteImage(image)
+    // Images
+    fun getAllImages(): Flow<List<GeneratedImageEntity>> = db.imageDao().getAllImages()
+    suspend fun insertImage(image: GeneratedImageEntity) = db.imageDao().insertImage(image)
+    suspend fun deleteImage(id: Long) = db.imageDao().deleteImage(id)
 }

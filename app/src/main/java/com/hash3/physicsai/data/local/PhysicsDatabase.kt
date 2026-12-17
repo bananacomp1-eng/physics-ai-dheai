@@ -6,15 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ChatEntity::class, MessageEntity::class, TaskEntity::class, GeneratedImageEntity::class],
+    entities = [ConversationEntity::class, MessageEntity::class, TaskEntity::class, GeneratedImageEntity::class],
     version = 1,
     exportSchema = false
 )
 abstract class PhysicsDatabase : RoomDatabase() {
-    abstract fun chatDao(): ChatDao
+    abstract fun conversationDao(): ConversationDao
     abstract fun messageDao(): MessageDao
     abstract fun taskDao(): TaskDao
-    abstract fun generatedImageDao(): GeneratedImageDao
+    abstract fun imageDao(): ImageDao
 
     companion object {
         @Volatile

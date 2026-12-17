@@ -12,25 +12,25 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryDark,
-    secondary = SecondaryDark,
-    background = BackgroundDark,
-    surface = SurfaceDark,
-    onPrimary = TextPrimaryDark,
-    onSecondary = TextPrimaryDark,
-    onBackground = TextPrimaryDark,
-    onSurface = TextPrimaryDark
+    primary = CyanAccent,
+    secondary = ElectricBlue,
+    background = DeepNavy,
+    surface = SlateBlue,
+    onPrimary = DeepNavy,
+    onSecondary = TextLight,
+    onBackground = TextLight,
+    onSurface = TextLight
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryLight,
-    secondary = SecondaryLight,
-    background = BackgroundLight,
-    surface = SurfaceLight,
-    onPrimary = SurfaceLight,
-    onSecondary = SurfaceLight,
-    onBackground = TextPrimaryLight,
-    onSurface = TextPrimaryLight
+    primary = ElectricBlue,
+    secondary = CyanAccent,
+    background = LightSurface,
+    surface = Color.White,
+    onPrimary = Color.White,
+    onSecondary = TextDark,
+    onBackground = TextDark,
+    onSurface = TextDark
 )
 
 @Composable
@@ -44,11 +44,7 @@ fun PhysicsAITheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            window.navigationBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
-            }
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
 
