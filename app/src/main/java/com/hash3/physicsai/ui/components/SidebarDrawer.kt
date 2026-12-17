@@ -11,54 +11,76 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
-import com.hash3.physicsai.data.local.ConversationEntity
+import com.hash3.physicsai.data.local.ChatEntity
+import com.hash3.physicsai.ui.theme.PurplePrimary
+import com.hash3.physicsai.ui.theme.AccentCyan
 
 @Composable
 fun SidebarDrawer(
-    conversations: List<ConversationEntity>,
-    currentConversationId: Long?,
-    onNewChatClicked: () -> Unit,
-    onConversationSelected: (Long) -> Unit,
-    onDeleteConversation: (Long) -> Unit,
-    onTasksClicked: () -> Unit,
-    onImageGenClicked: () -> Unit,
-    onSettingsClicked: () -> Unit
+    chats: List<ChatEntity>,
+    currentChatId: Long?,
+    onNewChatClick: () -> Unit,
+    onChatClick: (Long) -> Unit,
+    onDeleteChat: (Long) -> Unit,
+    onImageGenClick: () -> Unit,
+    onTasksClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onCloseDrawer: () -> Unit
 ) {
     ModalDrawerSheet(
         modifier = Modifier.width(300.dp),
-        containerColor = MaterialTheme.colorScheme.surface
+        drawerContainerColor = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxHeight()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            // Header gradient banner
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp),
+                shape = MaterialTheme.shapes.medium,
+                tonalElevation = 4.dp
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Science,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Physics AI",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(PurplePrimary, AccentCyan)
+                            )
+                        )
+                        .padding(16.dp),
+                    contentAlignment = Alignment.BottomStart
+                ) {
+                    Column {
+                        Icon(
+                            imageIcons(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "PhysicsAI Lab",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
-                onClick = onNewChatClicked,
+                onClick = {
+                    onNewChatClick()
+                    onCloseDrawer()
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium
             ) {
@@ -67,90 +89,115 @@ fun SidebarDrawer(
                 Text("New Physics Chat")
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Navigation",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
             Spacer(modifier = Modifier.height(8.dp))
 
-            NavigationDrawerItem(
-                label = { Text("Quantum Problem Solver") },
-                selected = false,
-                onClick = onTasksClicked,
-                icon = { Icon(Icons.Rounded.Assignment, contentDescription = null) },
+            OutlinedButton(
+                onClick = {
+                    onImageGenClick()
+                    onCloseDrawer()
+                },
+                modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium
-            )
-            NavigationDrawerItem(
-                label = { Text("Simulations & Graphs") },
-                selected = false,
-                onClick = onImageGenClicked,
-                icon = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
+            ) {
+                Icon(Icons.Rounded.Image, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Simulations & Visuals")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    onTasksClick()
+                    onCloseDrawer()
+                },
+                modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium
-            )
-            NavigationDrawerItem(
-                label = { Text("Settings & API Key") },
-                selected = false,
-                onClick = onSettingsClicked,
-                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                shape = MaterialTheme.shapes.medium
-            )
+            ) {
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Problem Solver Tasks")
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
             Divider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Recent Conversations",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
             Spacer(modifier = Modifier.height(8.dp))
 
+            Text(
+                text = "Recent Sessions",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(conversations) { conv ->
-                    val isSelected = conv.id == currentConversationId
+                items(chats) { chat ->
+                    val isSelected = chat.id == currentChatId
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onConversationSelected(conv.id) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                            .clickable {
+                                onChatClick(chat.id)
+                                onCloseDrawer()
+                            },
+                        shape = MaterialTheme.shapes.small,
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
                     ) {
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .padding(12.dp)
+                                .fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                Icons.Rounded.ChatBubbleOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = conv.title,
+                                text = chat.title,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
                             )
                             IconButton(
-                                onClick = { onDeleteConversation(conv.id) },
+                                onClick = { onDeleteChat(chat.id) },
                                 modifier = Modifier.size(24.dp)
                             ) {
                                 Icon(
                                     Icons.Rounded.DeleteOutline,
                                     contentDescription = "Delete",
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.error
                                 )
                             }
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            NavigationDrawerItem(
+                label = { Text("Settings & API Key") },
+                selected = false,
+                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                onClick = {
+                    onSettingsClick()
+                    onCloseDrawer()
+                },
+                shape = MaterialTheme.shapes.small
+            )
         }
     }
 }
+
+@Composable
+private fun imageIcons() = Icons.Rounded.Science

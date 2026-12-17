@@ -1,26 +1,26 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Atom Nucleus -->
+    <path
+        android:pathData="M54,24C37.43,24 24,37.43 24,54s13.43,30 30,30 30,-13.43 30,-30 -13.43,-30 -30,-30z"
+        android:strokeWidth="6"
+        android:strokeColor="#6C63FF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="84"
+                android:endY="84"
+                android:startX="24"
+                android:startY="24"
+                android:type="linear">
+                <item android:color="#6C63FF" android:offset="0.0"/>
+                <item android:color="#06B6D4" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,50c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4z" />
-    <!-- Orbit 1 -->
-    <path
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFF"
-        android:fillColor="#00000000"
-        android:pathData="M30,54c0,-13.25 10.75,-24 24,-24s24,10.75 24,24 -10.75,24 -24,24 -24,-10.75 -24,-24z" />
-    <!-- Orbit 2 -->
-    <path
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFF"
-        android:fillColor="#00000000"
-        android:pathData="M34,34c11.31,-11.31 29.69,-11.31 41,0s11.31,29.69 0,41 -29.69,11.31 -41,0 -11.31,-29.69 0,-41z" />
-    <!-- AI Spark -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M78,24l2,6 6,2 -6,2 -2,6 -2,-6 -6,-2 6,-2 2,-6z" />
+        android:pathData="M48,38h12v6h-12zM51,46h6v24h-6zM46,70h16v6h-16z" />
 </vector>

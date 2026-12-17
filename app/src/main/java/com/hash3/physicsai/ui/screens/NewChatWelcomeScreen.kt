@@ -1,5 +1,6 @@
 package com.hash3.physicsai.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -7,114 +8,185 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.hash3.physicsai.ui.theme.AccentCyan
+import com.hash3.physicsai.ui.theme.PurplePrimary
+
+data class PhysicsTopic(
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val prompt: String
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewChatWelcomeScreen(
-    onSuggestionClicked: (String) -> Unit,
-    onMenuClicked: () -> Unit
+    onOpenDrawer: () -> Unit,
+    onStartChat: (String) -> Unit,
+    onNavigateImageGen: () -> Unit,
+    onNavigateTasks: () -> Unit,
+    onNavigateSettings: () -> Unit
 ) {
-    val suggestions = listOf(
-        "Explain Quantum Entanglement with mathematics",
-        "Derive the Lorentz Transformation in Special Relativity",
-        "What is the Schrödinger Wave Equation physical meaning?",
-        "Calculate escape velocity from Earth and Mars"
+    var promptInput by remember { mutableStateOf("") }
+
+    val topics = listOf(
+        PhysicsTopic("Quantum Mechanics", "Wave functions, Schrödinger equations, tunneling", Icons.Rounded.EnergySavingsLeaf, "Explain quantum tunneling with wave packet equations."),
+        PhysicsTopic("General Relativity", "Spacetime curvature, gravitational time dilation", Icons.Rounded.Public, "How does mass warp spacetime according to Einstein's field equations?"),
+        PhysicsTopic("Electromagnetism", "Maxwell's equations, Lorentz force, induction", Icons.Rounded.FlashOn, "Derive the electromagnetic wave equation from Maxwell's equations."),
+        PhysicsTopic("Thermodynamics", "Entropy, Carnot efficiency, laws of thermodynamics", Icons.Rounded.Whatshot, "Explain the physical meaning of entropy and the Second Law.")
     )
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Physics AI Assistant") },
+            TopAppBar(
+                title = { Text("PhysicsAI Assistant") },
                 navigationIcon = {
-                    IconButton(onClick = onMenuClicked) {
+                    IconButton(onClick = onOpenDrawer) {
                         Icon(Icons.Rounded.Menu, contentDescription = "Menu")
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                actions = {
+                    IconButton(onClick = onNavigateSettings) {
+                        Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                    }
+                }
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Science,
-                contentDescription = null,
-                modifier = Modifier.size(72.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Explore the Universe with AI",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Ask complex physics questions, solve equations, and analyze theoretical models.",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(32.dp))
+            // Hero card banner
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(PurplePrimary.copy(alpha = 0.8f), AccentCyan.copy(alpha = 0.8f))
+                            )
+                        )
+                        .padding(24.dp)
+                ) {
+                    Column {
+                        Icon(
+                            imageVector = Icons.Rounded.Science,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Explore the Universe of Physics",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Ask complex questions, solve equations, or explore simulations with Gemini AI intelligence.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
+                        )
+                    }
+                }
+            }
 
-            Text(
-                text = "Suggested Prompts",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.align(Alignment.Start)
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Search / Prompt bar
+            OutlinedTextField(
+                value = promptInput,
+                onValueChange = { promptInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Ask any physics question or problem...") },
+                shape = MaterialTheme.shapes.medium,
+                trailingIcon = {
+                    IconButton(
+                        onClick = {
+                            if (promptInput.isNotBlank()) {
+                                onStartChat(promptInput)
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Send,
+                            contentDescription = "Send",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                maxLines = 3
             )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Featured Topics",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             LazyVerticalGrid(
-                columns = GridCells.Fixed(1),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(suggestions) { prompt ->
+                items(topics) { topic ->
                     ElevatedCard(
-                        onClick = { onSuggestionClicked(prompt) },
-                        shape = MaterialTheme.shapes.medium,
-                        colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                        onClick = { onStartChat(topic.prompt) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp),
+                        shape = MaterialTheme.shapes.medium
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .fillMaxSize()
                                 .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Icon(
-                                Icons.Rounded.Lightbulb,
+                                imageVector = topic.icon,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
                             )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = prompt,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                Icons.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column {
+                                Text(
+                                    text = topic.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = topic.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2
+                                )
+                            }
                         }
                     }
                 }

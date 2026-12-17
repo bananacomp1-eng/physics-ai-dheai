@@ -1,74 +1,97 @@
 package com.hash3.physicsai.data.repository
 
-import com.hash3.physicsai.data.api.GeminiNetwork
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.hash3.physicsai.data.api.GeminiApiService
+import com.hash3.physicsai.data.api.GeminiMessage
+import com.hash3.physicsai.data.api.GeminiPart
 import com.hash3.physicsai.data.api.GeminiRequest
-import com.hash3.physicsai.data.api.Content
-import com.hash3.physicsai.data.api.Part
-import com.hash3.physicsai.data.local.*
+import com.hash3.physicsai.data.local.ChatEntity
+import com.hash3.physicsai.data.local.MessageEntity
+import com.hash3.physicsai.data.local.PhysicsDatabase
+import com.hash3.physicsai.data.local.TaskEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-class PhysicsRepository(
-    private val conversationDao: ConversationDao,
-    private val messageDao: MessageDao,
-    private val taskDao: TaskDao
-) {
-    val allConversations: Flow<List<ConversationEntity>> = conversationDao.getAllConversations()
+private val Context.dataStore by preferencesDataStore(name = "settings")
+
+class PhysicsRepository(context: Context) {
+    private val database = PhysicsDatabase.getDatabase(context)
+    private val chatDao = database.chatDao()
+    private val messageDao = database.messageDao()
+    private val taskDao = database.taskDao()
+    private val apiService = GeminiApiService.create()
+    private val appContext = context.applicationContext
+
+    companion object {
+        private val API_KEY_PREF = stringPreferencesKey("gemini_api_key")
+    }
+
+    val apiKeyFlow: Flow<String> = appContext.dataStore.data.map { prefs ->
+        prefs[API_KEY_PREF] ?: ""
+    }
+
+    suspend fun saveApiKey(key: String) {
+        appContext.dataStore.edit { prefs ->
+            prefs[API_KEY_PREF] = key
+        }
+    }
+
+    val allChats: Flow<List<ChatEntity>> = chatDao.getAllChats()
+
+    fun getMessagesForChat(chatId: Long): Flow<List<MessageEntity>> =
+        messageDao.getMessagesForChat(chatId)
+
+    suspend fun createChat(title: String): Long {
+        return chatDao.insertChat(ChatEntity(title = title))
+    }
+
+    suspend fun deleteChat(chatId: Long) {
+        chatDao.deleteMessagesForChat(chatId)
+        chatDao.deleteChat(chatId)
+    }
+
+    suspend fun addMessage(chatId: Long, sender: String, text: String): Long {
+        return messageDao.insertMessage(MessageEntity(chatId = chatId, sender = sender, text = text))
+    }
+
     val allTasks: Flow<List<TaskEntity>> = taskDao.getAllTasks()
 
-    fun getMessages(convId: Long): Flow<List<MessageEntity>> = messageDao.getMessagesForConversation(convId)
-
-    suspend fun createConversation(title: String): Long {
-        return conversationDao.insertConversation(ConversationEntity(title = title))
-    }
-
-    suspend fun deleteConversation(id: Long) {
-        conversationDao.deleteConversation(id)
-    }
-
-    suspend fun saveMessage(convId: Long, sender: String, text: String): Long {
-        return messageDao.insertMessage(MessageEntity(conversationId = convId, sender = sender, text = text))
+    suspend fun addTask(title: String, description: String, category: String, dueDate: Long): Long {
+        return taskDao.insertTask(TaskEntity(title = title, description = description, category = category, dueDate = dueDate))
     }
 
     suspend fun updateTaskStatus(taskId: Long, isCompleted: Boolean) {
-        taskDao.updateTaskCompletion(taskId, isCompleted)
+        taskDao.updateTaskStatus(taskId, isCompleted)
     }
 
-    suspend fun askGemini(apiKey: String, prompt: String): String {
-        val keysToTry = listOf(
-            apiKey,
-            "",
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
-        ).filter { it.isNotBlank() }
+    suspend fun deleteTask(taskId: Long) {
+        taskDao.deleteTask(taskId)
+    }
 
-        var lastError: Exception? = null
-        for (key in keysToTry) {
-            try {
-                val response = GeminiNetwork.api.generateContent(
-                    model = "gemini-1.5-flash",
-                    apiKey = key,
-                    request = GeminiRequest(
-                        contents = listOf(
-                            Content(parts = listOf(Part(text = "You are an expert theoretical and experimental physicist AI. Answer accurately with derivations, formulas, and intuitive explanations:\n$prompt")))
-                        )
-                    )
-                )
-                val reply = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-                if (!reply.isNullOrBlank()) {
-                    return reply
-                }
-            } catch (e: Exception) {
-                lastError = e
-            }
+    suspend fun askGemini(apiKey: String, prompt: String, history: List<MessageEntity> = emptyList()): String {
+        val messages = mutableListOf<GeminiMessage>()
+        // Add system instructions via prefix or context if needed, plus history
+        messages.add(GeminiMessage("user", listOf(GeminiPart("You are PhysicsAI, an elite physics tutor and assistant. Answer accurately with clear formulas and explanations."))))
+        messages.add(GeminiMessage("model", listOf(GeminiPart("Understood. I am ready to solve physics problems and explain concepts."))))
+
+        for (msg in history.takeLast(10)) {
+            val role = if (msg.sender == "user") "user" else "model"
+            messages.add(GeminiMessage(role, listOf(GeminiPart(msg.text))))
         }
-        return if (lastError != null) {
-            "Error querying Gemini API: ${lastError.localizedMessage}. Please verify network connectivity."
-        } else {
-            "Please configure your Gemini API key in Settings."
+        messages.add(GeminiMessage("user", listOf(GeminiPart(prompt))))
+
+        return try {
+            val response = apiService.generateContent(
+                apiKey = apiKey,
+                request = GeminiRequest(contents = messages)
+            )
+            response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+                ?: "No response generated by PhysicsAI."
+        } catch (e: Exception) {
+            "Error communicating with AI: ${e.localizedMessage}. Please check your API key in Settings."
         }
     }
 }
