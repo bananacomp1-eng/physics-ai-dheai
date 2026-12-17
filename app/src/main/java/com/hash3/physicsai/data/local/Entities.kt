@@ -5,33 +5,30 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "conversations")
 data class ConversationEntity(
-    @PrimaryKey val id: String,
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
     val title: String,
-    val timestamp: Long
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "messages")
 data class MessageEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val conversationId: String,
-    val sender: String, // "user" or "model"
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val conversationId: Long,
     val text: String,
-    val timestamp: Long
+    val isUser: Boolean,
+    val timestamp: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "tasks")
-data class TaskEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+data class PhysicsTaskEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
     val title: String,
     val description: String,
-    val isCompleted: Boolean,
-    val dueDate: Long
-)
-
-@Entity(tableName = "generated_images")
-data class GeneratedImageEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val prompt: String,
-    val imageUrl: String,
-    val timestamp: Long
+    val formulaUsed: String,
+    val solution: String,
+    val isCompleted: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
 )

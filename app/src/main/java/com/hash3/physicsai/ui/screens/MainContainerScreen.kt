@@ -1,76 +1,93 @@
 package com.hash3.physicsai.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.hash3.physicsai.data.local.ConversationEntity
 import com.hash3.physicsai.data.local.MessageEntity
+import com.hash3.physicsai.data.local.PhysicsTaskEntity
 import com.hash3.physicsai.ui.components.SidebarDrawer
-import com.hash3.physicsai.ui.viewmodel.PhysicsViewModel
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainContainerScreen(
-    viewModel: PhysicsViewModel,
+    currentScreen: String,
     conversations: List<ConversationEntity>,
-    currentId: String?,
-    messages: List<MessageEntity>,
+    currentConversationId: Long?,
+    currentMessages: List<MessageEntity>,
+    tasks: List<PhysicsTaskEntity>,
     isLoading: Boolean,
-    onNavigateTasks: () -> Unit,
-    onNavigateImageGen: () -> Unit,
-    onNavigateSettings: () -> Unit
+    apiKey: String,
+    onNewChatClicked: () -> Unit,
+    onConversationClicked: (Long) -> Unit,
+    onDeleteConversation: (Long) -> Unit,
+    onTasksClicked: () -> Unit,
+    onImageGenClicked: () -> Unit,
+    onSettingsClicked: () -> Unit,
+    onSendMessage: (String) -> Unit,
+    onAddTask: (String, String, String, String) -> Unit,
+    onUpdateTaskCompletion: (Long, Boolean) -> Unit,
+    onDeleteTask: (Long) -> Unit,
+    onSaveApiKey: (String) -> Unit
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
+    val coroutineScope = rememberCoroutineScope()
 
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             SidebarDrawer(
                 conversations = conversations,
-                currentId = currentId,
-                onSelectChat = { id -> viewModel.selectConversation(id) },
-                onNewChat = { viewModel.startNewConversation() },
-                onNavigateTasks = onNavigateTasks,
-                onNavigateImageGen = onNavigateImageGen,
-                onNavigateSettings = onNavigateSettings,
-                onClose = { scope.launch { drawerState.close() } }
+                currentConversationId = currentConversationId,
+                onNewChatClicked = {
+                    onNewChatClicked()
+                },
+                onConversationClicked = { convId ->
+                    onConversationClicked(convId)
+                },
+                onDeleteConversation = onDeleteConversation,
+                onTasksClicked = onTasksClicked,
+                onImageGenClicked = onImageGenClicked,
+                onSettingsClicked = onSettingsClicked,
+                onCloseDrawer = {
+                    coroutineScope.launch { drawerState.close() }
+                }
             )
         }
     ) {
-        Scaffold(
-            topBar = {
-                CenterAlignedTopAppBar(
-                    title = { Text("Physics AI Assistant") },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Menu")
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { viewModel.startNewConversation() }) {
-                            Icon(Icons.Rounded.Add, contentDescription = "New Chat")
-                        }
-                    }
-                )
-            }
-        ) { padding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                ChatScreen(
-                    messages = messages,
-                    isLoading = isLoading,
-                    onSendMessage = { text -> viewModel.sendMessage(text) }
-                )
-            }
+        val openDrawerAction: () -> Unit = {
+            coroutineScope.launch { drawerState.open() }
+        }
+
+        when (currentScreen) {
+            "welcome" -> NewChatWelcomeScreen(
+                onOpenDrawer = openDrawerAction,
+                onSendMessage = onSendMessage,
+                onSettingsClicked = onSettingsClicked
+            )
+            "chat" -> ChatScreen(
+                messages = currentMessages,
+                isLoading = isLoading,
+                onOpenDrawer = openDrawerAction,
+                onSendMessage = onSendMessage,
+                onSettingsClicked = onSettingsClicked
+            )
+            "tasks" -> TasksScreen(
+                tasks = tasks,
+                onAddTask = onAddTask,
+                onUpdateCompletion = onUpdateTaskCompletion,
+                onDeleteTask = onDeleteTask,
+                onOpenDrawer = openDrawerAction
+            )
+            "imagegen" -> ImageGenScreen(
+                onOpenDrawer = openDrawerAction
+            )
+            "settings" -> SettingsScreen(
+                currentApiKey = apiKey,
+                onSaveApiKey = onSaveApiKey,
+                onBackClicked = { onNewChatClicked() }
+            )
         }
     }
 }

@@ -8,48 +8,42 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ConversationDao {
-    @Query("SELECT * FROM conversations ORDER BY timestamp DESC")
+    @Query("SELECT * FROM conversations ORDER BY createdAt DESC")
     fun getAllConversations(): Flow<List<ConversationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertConversation(conversation: ConversationEntity)
+    suspend fun insertConversation(conversation: ConversationEntity): Long
 
     @Query("DELETE FROM conversations WHERE id = :id")
-    suspend fun deleteConversation(id: String)
+    suspend fun deleteConversation(id: Long)
+
+    @Query("DELETE FROM conversations")
+    suspend fun deleteAllConversations()
 }
 
 @Dao
 interface MessageDao {
     @Query("SELECT * FROM messages WHERE conversationId = :convId ORDER BY timestamp ASC")
-    fun getMessagesForConversation(convId: String): Flow<List<MessageEntity>>
+    fun getMessagesForConversation(convId: Long): Flow<List<MessageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMessage(message: MessageEntity)
+    suspend fun insertMessage(message: MessageEntity): Long
 
     @Query("DELETE FROM messages WHERE conversationId = :convId")
-    suspend fun deleteMessagesForConversation(convId: String)
+    suspend fun deleteMessagesForConversation(convId: Long)
 }
 
 @Dao
-interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY dueDate DESC")
-    fun getAllTasks(): Flow<List<TaskEntity>>
+interface PhysicsTaskDao {
+    @Query("SELECT * FROM tasks ORDER BY createdAt DESC")
+    fun getAllTasks(): Flow<List<PhysicsTaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntity)
+    suspend fun insertTask(task: PhysicsTaskEntity): Long
+
+    @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :id")
+    suspend fun updateTaskCompletion(id: Long, isCompleted: Boolean)
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteTask(id: Long)
-}
-
-@Dao
-interface ImageDao {
-    @Query("SELECT * FROM generated_images ORDER BY timestamp DESC")
-    fun getAllImages(): Flow<List<GeneratedImageEntity>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertImage(image: GeneratedImageEntity)
-
-    @Query("DELETE FROM generated_images WHERE id = :id")
-    suspend fun deleteImage(id: Long)
 }

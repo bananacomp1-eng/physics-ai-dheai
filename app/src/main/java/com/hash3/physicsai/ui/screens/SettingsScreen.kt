@@ -1,9 +1,8 @@
 package com.hash3.physicsai.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,70 +11,115 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-func SettingsScreen(
+fun SettingsScreen(
     currentApiKey: String,
-    currentModel: String,
     onSaveApiKey: (String) -> Unit,
-    onSaveModel: (String) -> Unit,
-    onBack: () -> Unit
+    onBackClicked: () -> Unit
 ) {
-    var apiKeyInput by remember(currentApiKey) { mutableStateOf(currentApiKey) }
-    var modelInput by remember(currentModel) { mutableStateOf(currentModel) }
-    var savedMessage by remember { mutableStateOf(false) }
+    var apiKeyInput by remember { mutableStateOf(currentApiKey) }
+    var showSavedMessage by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Settings & API Key") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
+                    IconButton(onClick = onBackClicked) {
+                        Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
         }
-    ) { padding ->
+    ) { paddingVals ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingVals)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedTextField(
-                value = apiKeyInput,
-                onValueChange = { apiKeyInput = it },
-                label = { Text("Google Gemini API Key") },
+            ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
-                shape = RoundedCornerShape(16.dp)
-            )
-
-            OutlinedTextField(
-                value = modelInput,
-                onValueChange = { modelInput = it },
-                label = { Text("AI Model Name (e.g. gemini-1.5-flash)") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            )
-
-            Button(
-                onClick = {
-                    onSaveApiKey(apiKeyInput.trim())
-                    onSaveModel(modelInput.trim())
-                    savedMessage = true
-                },
-                modifier = Modifier.fillMaxWidth()
+                shape = MaterialTheme.shapes.medium
             ) {
-                Text("Save Settings")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Key,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Gemini API Configuration",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+
+                    Text(
+                        text = "Enter your Gemini API Key to enable Physics AI reasoning and chat responses.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    OutlinedTextField(
+                        value = apiKeyInput,
+                        onValueChange = { apiKeyInput = it },
+                        label = { Text("Gemini API Key") },
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium
+                    )
+
+                    Button(
+                        onClick = {
+                            onSaveApiKey(apiKeyInput)
+                            showSavedMessage = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Save API Key")
+                    }
+
+                    if (showSavedMessage) {
+                        Text(
+                            text = "API Key saved successfully!",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
 
-            if (savedMessage) {
-                Text(
-                    text = "Settings saved successfully!",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "About Physics AI",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        text = "Version 1.0.9\nAdvanced Physics AI assistant powered by Google Gemini and Jetpack Compose.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

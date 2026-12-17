@@ -4,83 +4,116 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.hash3.physicsai.data.api.Content
 import com.hash3.physicsai.data.api.GeminiApiService
 import com.hash3.physicsai.data.api.GeminiRequest
-import com.hash3.physicsai.data.local.*
+import com.hash3.physicsai.data.api.Part
+import com.hash3.physicsai.data.local.ConversationDao
+import com.hash3.physicsai.data.local.ConversationEntity
+import com.hash3.physicsai.data.local.MessageDao
+import com.hash3.physicsai.data.local.MessageEntity
+import com.hash3.physicsai.data.local.PhysicsTaskDao
+import com.hash3.physicsai.data.local.PhysicsTaskEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
 class PhysicsRepository(
     private val context: Context,
-    private val db: PhysicsDatabase,
-    private val apiService: GeminiApiService
+    private val conversationDao: ConversationDao,
+    private val messageDao: MessageDao,
+    private val physicsTaskDao: PhysicsTaskDao
 ) {
     companion object {
-        val API_KEY = stringPreferencesKey("api_key")
-        val MODEL_NAME = stringPreferencesKey("model_name")
+        private val API_KEY_PREF = stringPreferencesKey("gemini_api_key")
+        private const val BASE_URL = "https://generativelanguage.googleapis.com/"
     }
 
-    val apiKeyFlow: Flow<String> = context.dataStore.data.map { it[API_KEY] ?: "" }
-    val modelNameFlow: Flow<String> = context.dataStore.data.map { it[MODEL_NAME] ?: "gemini-1.5-flash" }
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .addInterceptor(HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        })
+        .build()
+
+    private val apiService: GeminiApiService = Retrofit.Builder()
+        .baseUrl(BASE_URL)
+        .client(client)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(GeminiApiService::class.java)
+
+    val apiKeyFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[API_KEY_PREF] ?: ""
+    }
 
     suspend fun saveApiKey(key: String) {
-        context.dataStore.edit { it[API_KEY] = key }
-    }
-
-    suspend fun saveModelName(model: String) {
-        context.dataStore.edit { it[MODEL_NAME] = model }
-    }
-
-    // Conversations & Messages
-    fun getAllConversations(): Flow<List<ConversationEntity>> = db.conversationDao().getAllConversations()
-    fun getMessages(convId: String): Flow<List<MessageEntity>> = db.messageDao().getMessagesForConversation(convId)
-
-    suspend fun createConversation(id: String, title: String) {
-        db.conversationDao().insertConversation(ConversationEntity(id, title, System.currentTimeMillis()))
-    }
-
-    suspend fun deleteConversation(id: String) {
-        db.messageDao().deleteMessagesForConversation(id)
-        db.conversationDao().deleteConversation(id)
-    }
-
-    suspend fun sendMessage(convId: String, userText: String, apiKey: String, model: String): String {
-        val userMsg = MessageEntity(conversationId = convId, sender = "user", text = userText, timestamp = System.currentTimeMillis())
-        db.messageDao().insertMessage(userMsg)
-
-        val replyText = if (apiKey.isBlank()) {
-            "Please configure your Gemini API Key in Settings to chat with Physics AI."
-        } else {
-            try {
-                val req = GeminiRequest(
-                    contents = listOf(
-                        GeminiRequest.Content(
-                            role = "user",
-                            parts = listOf(GeminiRequest.Content.Part(text = userText))
-                        )
-                    )
-                )
-                val response = apiService.generateContent(model, apiKey, req)
-                response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: "No response from AI."
-            } catch (e: Exception) {
-                "Error connecting to AI: ${e.localizedMessage}"
-            }
+        context.dataStore.edit { prefs ->
+            prefs[API_KEY_PREF] = key
         }
-
-        val modelMsg = MessageEntity(conversationId = convId, sender = "model", text = replyText, timestamp = System.currentTimeMillis())
-        db.messageDao().insertMessage(modelMsg)
-        return replyText
     }
 
-    // Tasks
-    fun getAllTasks(): Flow<List<TaskEntity>> = db.taskDao().getAllTasks()
-    suspend fun insertTask(task: TaskEntity) = db.taskDao().insertTask(task)
-    suspend fun deleteTask(id: Long) = db.taskDao().deleteTask(id)
+    val conversations: Flow<List<ConversationEntity>> = conversationDao.getAllConversations()
+    val tasks: Flow<List<PhysicsTaskEntity>> = physicsTaskDao.getAllTasks()
 
-    // Images
-    fun getAllImages(): Flow<List<GeneratedImageEntity>> = db.imageDao().getAllImages()
-    suspend fun insertImage(image: GeneratedImageEntity) = db.imageDao().insertImage(image)
-    suspend fun deleteImage(id: Long) = db.imageDao().deleteImage(id)
+    fun getMessagesForConversation(convId: Long): Flow<List<MessageEntity>> {
+        return messageDao.getMessagesForConversation(convId)
+    }
+
+    suspend fun createConversation(title: String): Long {
+        return conversationDao.insertConversation(ConversationEntity(title = title))
+    }
+
+    suspend fun deleteConversation(id: Long) {
+        messageDao.deleteMessagesForConversation(id)
+        conversationDao.deleteConversation(id)
+    }
+
+    suspend fun addMessage(convId: Long, text: String, isUser: Boolean): Long {
+        return messageDao.insertMessage(MessageEntity(conversationId = convId, text = text, isUser = isUser))
+    }
+
+    suspend fun insertTask(task: PhysicsTaskEntity): Long {
+        return physicsTaskDao.insertTask(task)
+    }
+
+    suspend fun updateTaskCompletion(id: Long, isCompleted: Boolean) {
+        physicsTaskDao.updateTaskCompletion(id, isCompleted)
+    }
+
+    suspend fun deleteTask(id: Long) {
+        physicsTaskDao.deleteTask(id)
+    }
+
+    suspend fun askGemini(apiKey: String, prompt: String): String {
+        if (apiKey.isBlank()) {
+            return "Please configure your Gemini API key in Settings to chat with Physics AI."
+        }
+        val systemPrompt = "You are Physics AI, an expert theoretical and experimental physicist. Answer clearly with formulas, step-by-step reasoning, and units."
+        val fullPrompt = "$systemPrompt\n\nUser Question: $prompt"
+        val request = GeminiRequest(
+            contents = listOf(
+                Content(parts = listOf(Part(text = fullPrompt)))
+            )
+        )
+        try {
+            val response = apiService.generateContent(apiKey, request)
+            if (response.isSuccessful) {
+                val body = response.body()
+                val candidateText = body?.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+                return candidateText ?: "No response generated from Physics AI."
+            } else {
+                return "Error: ${response.code()} ${response.message()}"
+            }
+        } catch (e: Exception) {
+            return "Network Error: ${e.localizedMessage ?: "Unknown error"}"
+        }
+    }
 }

@@ -1,123 +1,129 @@
 package com.hash3.physicsai.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.hash3.physicsai.data.local.GeneratedImageEntity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageGenScreen(
-    images: List<GeneratedImageEntity>,
-    isLoading: Boolean,
-    onGenerate: (String) -> Unit,
-    onDelete: (Long) -> Unit
+    onOpenDrawer: () -> Unit
 ) {
     var prompt by remember { mutableStateOf("") }
+    var selectedDiagram by remember { mutableStateOf<String?>(null) }
+    var isGenerating by remember { mutableStateOf(false) }
+
+    val sampleDiagrams = listOf(
+        "Quantum Wavefunction Superposition" to "https://picsum.photos/seed/physics1/600/400",
+        "Black Hole Event Horizon" to "https://picsum.photos/seed/physics2/600/400",
+        "Double Slit Interference Pattern" to "https://picsum.photos/seed/physics3/600/400",
+        "Magnetic Field Lines Toroid" to "https://picsum.photos/seed/physics4/600/400"
+    )
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("AI Physics Visualizer") }
+                title = { Text("Physics Diagram Generator") },
+                navigationIcon = {
+                    IconButton(onClick = onOpenDrawer) {
+                        Icon(imageVector = Icons.Rounded.Menu, contentDescription = "Menu")
+                    }
+                }
             )
         }
-    ) { padding ->
+    ) { paddingVals ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
+                .padding(paddingVals)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             OutlinedTextField(
                 value = prompt,
                 onValueChange = { prompt = it },
-                label = { Text("Describe physics concept to visualize (e.g. Black Hole)") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                placeholder = { Text("Describe physics diagram (e.g., cyclotron accelerator)...") },
+                shape = MaterialTheme.shapes.medium
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             Button(
                 onClick = {
-                    if (prompt.isNotBlank() && !isLoading) {
-                        onGenerate(prompt.trim())
-                        prompt = ""
+                    if (prompt.isNotBlank()) {
+                        isGenerating = true
+                        selectedDiagram = "https://picsum.photos/seed/${prompt.hashCode()}/600/400"
+                        isGenerating = false
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading
+                shape = MaterialTheme.shapes.medium
             ) {
-                Icon(Icons.Rounded.Image, contentDescription = null)
+                Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (isLoading) "Generating Visualization..." else "Generate Visualization")
+                Text("Generate Diagram")
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (isLoading) {
+            if (isGenerating) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            if (images.isEmpty()) {
-                Box(
+            if (selectedDiagram != null) {
+                ElevatedCard(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(240.dp),
+                    shape = MaterialTheme.shapes.large
                 ) {
-                    Text("No visualizations generated yet.")
+                    AsyncImage(
+                        model = selectedDiagram,
+                        contentDescription = "Generated Diagram",
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(images) { img ->
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth()
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Preset Physics Visualizations",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                sampleDiagrams.forEach { (title, url) ->
+                    Surface(
+                        onClick = { selectedDiagram = url },
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.padding(8.dp)) {
-                                AsyncImage(
-                                    model = img.imageUrl,
-                                    contentDescription = img.prompt,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(140.dp)
-                                        .clip(RoundedCornerShape(8.dp)),
-                                    contentScale = ContentScale.Crop
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = img.prompt,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 2
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    IconButton(onClick = { onDelete(img.id) }) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
-                                    }
-                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(text = title, style = MaterialTheme.typography.bodyLarge)
                             }
+                            Icon(imageVector = Icons.Rounded.ChevronRight, contentDescription = null)
                         }
                     }
                 }

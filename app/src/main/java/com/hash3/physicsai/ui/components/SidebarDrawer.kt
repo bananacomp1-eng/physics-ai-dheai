@@ -1,5 +1,6 @@
 package com.hash3.physicsai.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,23 +14,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hash3.physicsai.data.local.ConversationEntity
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SidebarDrawer(
     conversations: List<ConversationEntity>,
-    currentId: String?,
-    onSelectChat: (String) -> Unit,
-    onNewChat: () -> Unit,
-    onNavigateTasks: () -> Unit,
-    onNavigateImageGen: () -> Unit,
-    onNavigateSettings: () -> Unit,
-    onClose: () -> Unit
+    currentConversationId: Long?,
+    onNewChatClicked: () -> Unit,
+    onConversationClicked: (Long) -> Unit,
+    onDeleteConversation: (Long) -> Unit,
+    onTasksClicked: () -> Unit,
+    onImageGenClicked: () -> Unit,
+    onSettingsClicked: () -> Unit,
+    onCloseDrawer: () -> Unit
 ) {
-    ModalDrawerSheet {
+    ModalDrawerSheet(
+        modifier = Modifier.width(300.dp)
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxHeight()
-                .width(300.dp)
+                .fillMaxSize()
                 .padding(16.dp)
         ) {
             Row(
@@ -37,13 +39,21 @@ fun SidebarDrawer(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Physics AI",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close Menu")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Science,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Physics AI",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                IconButton(onClick = onCloseDrawer) {
+                    Icon(imageVector = Icons.Rounded.Close, contentDescription = "Close")
                 }
             }
 
@@ -51,40 +61,45 @@ fun SidebarDrawer(
 
             Button(
                 onClick = {
-                    onNewChat()
-                    onClose()
+                    onNewChatClicked()
+                    onCloseDrawer()
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("New Physics Chat")
+                Text(text = "New Physics Chat")
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = {
+                    onTasksClicked()
+                    onCloseDrawer()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(imageVector = Icons.Rounded.Calculate, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "Physics Solver")
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedButton(
                 onClick = {
-                    onNavigateTasks()
-                    onClose()
+                    onImageGenClicked()
+                    onCloseDrawer()
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
-                Icon(Icons.Rounded.Assignment, contentDescription = null)
+                Icon(imageVector = Icons.Rounded.Image, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Physics Lab / Tasks")
-            }
-
-            OutlinedButton(
-                onClick = {
-                    onNavigateImageGen()
-                    onClose()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.Image, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("AI Visualizer")
+                Text(text = "Diagram Generator")
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -92,27 +107,57 @@ fun SidebarDrawer(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Chat History",
+                text = "Recent Conversations",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.secondary
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(conversations) { conv ->
-                    NavigationDrawerItem(
-                        label = { Text(conv.title, maxLines = 1) },
-                        selected = conv.id == currentId,
-                        onClick = {
-                            onSelectChat(conv.id)
-                            onClose()
-                        },
-                        icon = { Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null) }
-                    )
+                    val isSelected = conv.id == currentConversationId
+                    Surface(
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onConversationClicked(conv.id)
+                                onCloseDrawer()
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = conv.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { onDeleteConversation(conv.id) },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Delete",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -121,13 +166,14 @@ fun SidebarDrawer(
             Spacer(modifier = Modifier.height(8.dp))
 
             NavigationDrawerItem(
-                label = { Text("Settings & API Key") },
+                icon = { Icon(imageVector = Icons.Rounded.Settings, contentDescription = null) },
+                label = { Text(text = "Settings & API Key") },
                 selected = false,
                 onClick = {
-                    onNavigateSettings()
-                    onClose()
+                    onSettingsClicked()
+                    onCloseDrawer()
                 },
-                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) }
+                shape = MaterialTheme.shapes.medium
             )
         }
     }
