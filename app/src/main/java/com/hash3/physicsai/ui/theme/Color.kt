@@ -2,17 +2,32 @@ package com.hash3.physicsai.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PrimaryGreen = Color(0xFF16A34A)
-val PrimaryGreenDark = Color(0xFF15803D)
-val PrimaryGreenLight = Color(0xFF22C55E)
+val PrimaryLight = Color(0xFF6750A4)
+val OnPrimaryLight = Color(0xFFFFFFFF)
+val PrimaryContainerLight = Color(0xFFEADDFF)
+val OnPrimaryContainerLight = Color(0xFF21005D)
 
-val PureWhite = Color(0xFFFFFFFF)
-val SoftLightGray = Color(0xFFF3F4F6)
-val BorderGray = Color(0xFFE5E7EB)
+val SecondaryLight = Color(0xFF625B71)
+val OnSecondaryLight = Color(0xFFFFFFFF)
+val SecondaryContainerLight = Color(0xFFE8DEF8)
+val OnSecondaryContainerLight = Color(0xFF1D192B)
 
-val DarkCharcoal = Color(0xFF111827)
-val MediumGray = Color(0xFF4B5563)
-val LightGrayText = Color(0xFF9CA3AF)
+val BackgroundLight = Color(0xFFFEF7FF)
+val OnBackgroundLight = Color(0xFF1D1B20)
+val SurfaceLight = Color(0xFFFEF7FF)
+val OnSurfaceLight = Color(0xFF1D1B20)
 
-val UserBubbleColor = Color(0xFFE8F5E9)
-val AiBubbleColor = Color(0xFFF3F4F6)
+val PrimaryDark = Color(0xFFD0BCFF)
+val OnPrimaryDark = Color(0xFF381E72)
+val PrimaryContainerDark = Color(0xFF4F378B)
+val OnPrimaryContainerDark = Color(0xFFEADDFF)
+
+val SecondaryDark = Color(0xFFCCC2DC)
+val OnSecondaryDark = Color(0xFF332D41)
+val SecondaryContainerDark = Color(0xFF4A4458)
+val OnSecondaryContainerDark = Color(0xFFE8DEF8)
+
+val BackgroundDark = Color(0xFF141218)
+val OnBackgroundDark = Color(0xFFE6E1E5)
+val SurfaceDark = Color(0xFF141218)
+val OnSurfaceDark = Color(0xFFE6E1E5)

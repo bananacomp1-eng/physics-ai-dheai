@@ -1,141 +1,116 @@
 package com.hash3.physicsai.ui.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.hash3.physicsai.BuildConfig
-import com.hash3.physicsai.data.local.*
+import com.hash3.physicsai.data.local.ChatEntity
+import com.hash3.physicsai.data.local.MessageEntity
+import com.hash3.physicsai.data.local.PhysicsDatabase
+import com.hash3.physicsai.data.local.TaskEntity
 import com.hash3.physicsai.data.repository.PhysicsRepository
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PhysicsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = PhysicsRepository(application)
+    private val repository: PhysicsRepository
+    val chats: StateFlow<List<ChatEntity>>
+    val tasks: StateFlow<List<TaskEntity>>
 
-    val chatSessions: StateFlow<List<ChatSessionEntity>> = repository.getAllSessions()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val prefs = application.getSharedPreferences("physics_prefs", Context.MODE_PRIVATE)
 
-    val tasks: StateFlow<List<TaskEntity>> = repository.getAllTasks()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _apiKey = MutableStateFlow(prefs.getString("api_key", "") ?: "")
+    val apiKey: StateFlow<String> = _apiKey.asStateFlow()
 
-    val apiKey: StateFlow<String> = repository.apiKey
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+    private val _selectedChatId = MutableStateFlow<Long?>(null)
+    val selectedChatId: StateFlow<Long?> = _selectedChatId.asStateFlow()
 
-    val selectedModel: StateFlow<String> = repository.selectedModel
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "gemini-2.5-flash")
+    private val _currentMessages = MutableStateFlow<List<MessageEntity>>(emptyList())
+    val currentMessages: StateFlow<List<MessageEntity>> = _currentMessages.asStateFlow()
 
-    private val _currentSessionId = MutableStateFlow<Long?>(null)
-    val currentSessionId: StateFlow<Long?> = _currentSessionId.asStateFlow()
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    val currentMessages: StateFlow<List<MessageEntity>> = _currentSessionId
-        .flatMapLatest { sessionId ->
-            if (sessionId != null) {
-                repository.getMessagesForSession(sessionId)
+    init {
+        val db = PhysicsDatabase.getDatabase(application)
+        repository = PhysicsRepository(db.chatDao(), db.messageDao(), db.taskDao())
+        chats = repository.allChats.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        tasks = repository.allTasks.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    }
+
+    fun setApiKey(key: String) {
+        _apiKey.value = key
+        prefs.edit().putString("api_key", key).apply()
+    }
+
+    fun selectChat(chatId: Long?) {
+        _selectedChatId.value = chatId
+        if (chatId != null) {
+            viewModelScope.launch {
+                repository.getMessagesForChat(chatId).collect { msgs ->
+                    _currentMessages.value = msgs
+                }
+            }
+        } else {
+            _currentMessages.value = emptyList()
+        }
+    }
+
+    fun createNewChat(title: String, onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = repository.createChat(title)
+            selectChat(id)
+            onCreated(id)
+        }
+    }
+
+    fun deleteChat(chat: ChatEntity) {
+        viewModelScope.launch {
+            if (_selectedChatId.value == chat.id) {
+                selectChat(null)
+            }
+            repository.deleteChat(chat)
+        }
+    }
+
+    fun sendMessage(prompt: String, imageUrl: String? = null) {
+        val chatId = _selectedChatId.value ?: run {
+            viewModelScope.launch {
+                val newId = repository.createChat(prompt.take(30))
+                selectChat(newId)
+                sendPromptToChat(newId, prompt, imageUrl)
+            }
+            return
+        }
+        sendPromptToChat(chatId, prompt, imageUrl)
+    }
+
+    private fun sendPromptToChat(chatId: Long, prompt: String, imageUrl: String?) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val response = if (_apiKey.value.isBlank()) {
+                "[Demo Mode] Physics AI Response to: $prompt\n\n(Please set your Gemini API Key in Settings for live AI responses)."
             } else {
-                flowOf(emptyList())
+                repository.fetchAiResponse(_apiKey.value, prompt)
             }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    private val _isGenerating = MutableStateFlow(false)
-    val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
-
-    private val _generatedImageUrl = MutableStateFlow<String?>(null)
-    val generatedImageUrl: StateFlow<String?> = _generatedImageUrl.asStateFlow()
-
-    fun saveApiKey(key: String) {
-        viewModelScope.launch {
-            repository.saveApiKey(key)
+            repository.addMessage(chatId, prompt, response, imageUrl)
+            _isLoading.value = false
         }
     }
 
-    fun saveModel(model: String) {
+    fun addTask(title: String, description: String, dueDate: Long) {
         viewModelScope.launch {
-            repository.saveModel(model)
-        }
-    }
-
-    fun createNewChat(title: String = "New Physics Chat"): Long {
-        var newId = 0L
-        viewModelScope.launch {
-            newId = repository.createSession(title)
-            _currentSessionId.value = newId
-        }
-        return newId
-    }
-
-    fun selectSession(sessionId: Long) {
-        _currentSessionId.value = sessionId
-    }
-
-    fun deleteSession(sessionId: Long) {
-        viewModelScope.launch {
-            repository.deleteSession(sessionId)
-            if (_currentSessionId.value == sessionId) {
-                _currentSessionId.value = null
-            }
-        }
-    }
-
-    fun sendMessage(prompt: String) {
-        if (prompt.isBlank()) return
-        viewModelScope.launch {
-            var sessionId = _currentSessionId.value
-            if (sessionId == null) {
-                // If title is default, use first few words of prompt
-                val title = if (prompt.length > 25) prompt.substring(0, 25) + "..." else prompt
-                sessionId = repository.createSession(title)
-                _currentSessionId.value = sessionId
-            }
-
-            // Insert user message
-            repository.insertMessage(sessionId, prompt, isUser = true)
-            _isGenerating.value = true
-
-            // Call Gemini API
-            val key = apiKey.value.ifBlank { "" }
-            val model = selectedModel.value
-            val responseText = repository.generateGeminiResponse(key, model, prompt, currentMessages.value)
-
-            repository.insertMessage(sessionId, responseText, isUser = false)
-            _isGenerating.value = false
-        }
-    }
-
-    fun generateImage(prompt: String) {
-        if (prompt.isBlank()) return
-        viewModelScope.launch {
-            _isGenerating.value = true
-            // Use Pollinations AI / Unsplash source as high fidelity physics/scientific image generator fallback or direct Gemini image prompt
-            val encodedQuery = java.net.URLEncoder.encode("scientific physics illustration $prompt", "UTF-8")
-            val imageUrl = "https://image.pollinations.ai/prompt/$encodedQuery?width=1024&height=1024&nologo=true"
-            _generatedImageUrl.value = imageUrl
-            _isGenerating.value = false
-        }
-    }
-
-    fun addTask(title: String, description: String) {
-        viewModelScope.launch {
-            repository.insertTask(TaskEntity(title = title, description = description))
-        }
-    }
-
-    fun toggleTaskCompletion(task: TaskEntity) {
-        viewModelScope.launch {
-            repository.updateTask(task.copy(isCompleted = !task.isCompleted))
+            repository.addTask(title, description, dueDate)
         }
     }
 
     fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
             repository.deleteTask(task)
-        }
-    }
-
-    fun clearAllData() {
-        viewModelScope.launch {
-            repository.clearAllData()
-            _currentSessionId.value = null
         }
     }
 }

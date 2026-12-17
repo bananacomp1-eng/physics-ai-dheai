@@ -1,236 +1,143 @@
 package com.hash3.physicsai.ui.screens
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hash3.physicsai.data.local.TaskEntity
-import com.hash3.physicsai.ui.theme.EmeraldGreen
-import com.hash3.physicsai.ui.theme.PureWhite
-import com.hash3.physicsai.ui.theme.SoftGray
-import com.hash3.physicsai.ui.viewmodel.PhysicsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
-    viewModel: PhysicsViewModel,
-    onMenuClick: () -> Unit
+    tasks: List<TaskEntity>,
+    onBack: () -> Unit,
+    onAddTask: (String, String, Long) -> Unit,
+    onDeleteTask: (TaskEntity) -> Unit
 ) {
-    val tasks by viewModel.tasks.collectAsState()
-    var showAddDialog by remember { mutableStateOf(false) }
-    var newTaskTitle by remember { mutableStateOf("") }
-    var newTaskDescription by remember { mutableStateOf("") }
+    var showDialog by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "Physics Tasks & Goals",
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827)
-                    )
-                },
+                title = { Text("Physics Problem Solver Tasks") },
                 navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        Icon(
-                            Icons.Default.Menu,
-                            contentDescription = "Menu",
-                            tint = Color(0xFF111827)
-                        )
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = PureWhite
-                )
+                }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                containerColor = EmeraldGreen,
-                contentColor = PureWhite,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Task")
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Rounded.Add, contentDescription = "Add Task")
             }
-        },
-        containerColor = PureWhite
-    ) { paddingValues ->
+        }
+    ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(padding)
         ) {
             if (tasks.isEmpty()) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        Icons.Default.CheckCircleOutline,
+                        Icons.Rounded.Science,
                         contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = EmeraldGreen.copy(alpha = 0.6f)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        "No tasks created yet",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF111827)
+                        modifier = Modifier.height(64.dp),
+                        tint = MaterialTheme.colorScheme.secondary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "Keep track of your physics problem-solving sessions and research goals.",
-                        fontSize = 14.sp,
-                        color = Color(0xFF6B7280),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
+                    Text(text = "No custom physics tasks logged.", style = MaterialTheme.typography.bodyLarge)
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(tasks, key = { it.id }) { task ->
-                        TaskItem(
-                            task = task,
-                            onToggle = { viewModel.toggleTaskCompletion(task) },
-                            onDelete = { viewModel.deleteTask(task) }
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(tasks) { task ->
+                        ListItem(
+                            headlineContent = { Text(task.title, style = MaterialTheme.typography.titleLarge) },
+                            supportingContent = { Text(task.description) },
+                            trailingContent = {
+                                IconButton(onClick = { onDeleteTask(task) }) {
+                                    Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                }
+                            }
                         )
                     }
                 }
             }
 
-            if (showAddDialog) {
+            if (showDialog) {
                 AlertDialog(
-                    onDismissRequest = { showAddDialog = false },
-                    title = { Text("New Physics Task", fontWeight = FontWeight.Bold) },
+                    onDismissRequest = { showDialog = false },
+                    title = { Text("New Physics Problem") },
                     text = {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                        Column {
                             OutlinedTextField(
-                                value = newTaskTitle,
-                                onValueChange = { newTaskTitle = it },
-                                label = { Text("Task Title") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = EmeraldGreen,
-                                    cursorColor = EmeraldGreen
-                                )
+                                value = title,
+                                onValueChange = { title = it },
+                                label = { Text("Problem Title") },
+                                modifier = Modifier.fillMaxWidth()
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedTextField(
-                                value = newTaskDescription,
-                                onValueChange = { newTaskDescription = it },
-                                label = { Text("Description (Optional)") },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = EmeraldGreen,
-                                    cursorColor = EmeraldGreen
-                                )
+                                value = description,
+                                onValueChange = { description = it },
+                                label = { Text("Description / Parameters") },
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     },
                     confirmButton = {
-                        Button(
-                            onClick = {
-                                if (newTaskTitle.isNotBlank()) {
-                                    viewModel.addTask(newTaskTitle, newTaskDescription)
-                                    newTaskTitle = ""
-                                    newTaskDescription = ""
-                                    showAddDialog = false
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldGreen)
-                        ) {
-                            Text("Add Task", color = PureWhite)
+                        TextButton(onClick = {
+                            if (title.isNotBlank()) {
+                                onAddTask(title, description, System.currentTimeMillis())
+                                title = ""
+                                description = ""
+                                showDialog = false
+                            }
+                        }) {
+                            Text("Save")
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showAddDialog = false }) {
-                            Text("Cancel", color = Color(0xFF4B5563))
+                        TextButton(onClick = { showDialog = false }) {
+                            Text("Cancel")
                         }
-                    },
-                    containerColor = PureWhite,
-                    shape = RoundedCornerShape(20.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun TaskItem(
-    task: TaskEntity,
-    onToggle: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = SoftGray,
-        shape = RoundedCornerShape(16.dp),
-        tonalElevation = 1.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onToggle) {
-                Icon(
-                    imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-                    contentDescription = "Toggle completion",
-                    tint = if (task.isCompleted) EmeraldGreen else Color(0xFF9CA3AF)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(
-                modifier = Modifier.weight(1.dp)
-            ) {
-                Text(
-                    text = task.title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (task.isCompleted) Color(0xFF9CA3AF) else Color(0xFF111827),
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                )
-                if (task.description.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = task.description,
-                        fontSize = 13.sp,
-                        color = Color(0xFF6B7280)
-                    )
-                }
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Default.DeleteOutline,
-                    contentDescription = "Delete task",
-                    tint = Color(0xFFEF4444)
+                    }
                 )
             }
         }

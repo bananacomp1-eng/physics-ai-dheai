@@ -1,246 +1,163 @@
 package com.hash3.physicsai.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.hash3.physicsai.data.local.ChatSessionEntity
-import java.text.SimpleDateFormat
-import java.util.*
+import com.hash3.physicsai.data.local.ChatEntity
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SidebarDrawer(
-    sessions: List<ChatSessionEntity>,
-    currentSessionId: Long?,
+    chats: List<ChatEntity>,
+    selectedChatId: Long?,
+    onChatSelected: (Long?) -> Unit,
     onNewChat: () -> Unit,
-    onSelectSession: (Long) -> Unit,
-    onDeleteSession: (Long) -> Unit,
-    onNavigateImageGen: () -> Unit,
+    onDeleteChat: (ChatEntity) -> Unit,
     onNavigateTasks: () -> Unit,
+    onNavigateImageGen: () -> Unit,
     onNavigateSettings: () -> Unit,
-    onCloseDrawer: () -> Unit
+    onClose: () -> Unit
 ) {
-    ModalDrawerSheet(
-        modifier = Modifier.width(320.dp),
-        drawerContainerColor = Color.White,
-        drawerContentColor = Color(0xFF111827)
+    Surface(
+        modifier = Modifier
+            .width(300.dp)
+            .fillMaxHeight(),
+        color = MaterialTheme.colorScheme.surface
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(16.dp)
-        ) {
-            // New Chat Button
-            Button(
-                onClick = {
-                    onNewChat()
-                    onCloseDrawer()
-                },
+        Column(modifier = Modifier.fillMaxHeight()) {
+            // Header
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF16A34A),
-                    contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(12.dp)
+                    .padding(16.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = "New Chat",
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "New Chat",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "Physics AI",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Divider()
 
-            // Navigation Links
+            // Navigation Items
+            Spacer(modifier = Modifier.height(8.dp))
             NavigationDrawerItem(
-                icon = Icons.Outlined.Image,
-                label = "Generate Image",
+                label = { Text("New Physics Chat") },
+                selected = false,
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 onClick = {
-                    onNavigateImageGen()
-                    onCloseDrawer()
-                }
+                    onNewChat()
+                    onClose()
+                },
+                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
             )
             NavigationDrawerItem(
-                icon = Icons.Outlined.CheckCircle,
-                label = "Tasks",
+                label = { Text("AI Tasks & Solver") },
+                selected = false,
+                icon = { Icon(Icons.Rounded.CheckCircle, contentDescription = null) },
                 onClick = {
                     onNavigateTasks()
-                    onCloseDrawer()
-                }
+                    onClose()
+                },
+                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
             )
             NavigationDrawerItem(
-                icon = Icons.Outlined.Settings,
-                label = "Settings",
+                label = { Text("Lab Image Generator") },
+                selected = false,
+                icon = { Icon(Icons.Rounded.Image, contentDescription = null) },
+                onClick = {
+                    onNavigateImageGen()
+                    onClose()
+                },
+                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+            )
+            NavigationDrawerItem(
+                label = { Text("Settings") },
+                selected = false,
+                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
                 onClick = {
                     onNavigateSettings()
-                    onCloseDrawer()
-                }
+                    onClose()
+                },
+                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
             )
 
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 16.dp),
-                color = Color(0xFFE5E7EB)
-            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Divider()
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Chat History Header
             Text(
-                text = "Chat History",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF6B7280),
-                modifier = Modifier.padding(bottom = 8.dp)
+                text = "Recent Discussions",
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.secondary
             )
 
-            // Grouped Chat Sessions List
             LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                val groupedSessions = groupSessionsByDate(sessions)
-
-                groupedSessions.forEach { (groupTitle, groupList) ->
-                    if (groupList.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = groupTitle,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF9CA3AF),
-                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
-                            )
-                        }
-                        items(groupList, key = { it.id }) { session ->
-                            val isSelected = session.id == currentSessionId
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) Color(0xFFF3F4F6) else Color.Transparent)
-                                    .clickable {
-                                        onSelectSession(session.id)
-                                        onCloseDrawer()
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ChatBubbleOutline,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isSelected) Color(0xFF16A34A) else Color(0xFF6B7280)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = session.title,
-                                    fontSize = 14.sp,
-                                    color = if (isSelected) Color(0xFF111827) else Color(0xFF4B5563),
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1.dp)
-                                )
-                                IconButton(
-                                    onClick = { onDeleteSession(session.id) },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Delete",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = Color(0xFF9CA3AF)
-                                    )
-                                }
+                items(chats) { chat ->
+                    val isSelected = chat.id == selectedChatId
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onChatSelected(chat.id)
+                                onClose()
                             }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = chat.title,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                        IconButton(onClick = { onDeleteChat(chat) }) {
+                            Icon(
+                                Icons.Rounded.Delete,
+                                contentDescription = "Delete Chat",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.height(18.dp)
+                            )
                         }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-fun NavigationDrawerItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = Color(0xFF16A34A),
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = label,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color(0xFF111827)
-        )
-    }
-}
-
-fun groupSessionsByDate(sessions: List<ChatSessionEntity>): Map<String, List<ChatSessionEntity>> {
-    val todayList = mutableListOf<ChatSessionEntity>()
-    val yesterdayList = mutableListOf<ChatSessionEntity>()
-    val olderList = mutableListOf<ChatSessionEntity>()
-
-    val calendarToday = Calendar.getInstance()
-    val calendarItem = Calendar.getInstance()
-
-    for (session in sessions) {
-        calendarItem.timeInMillis = session.updatedAt
-        val isSameDay = calendarToday.get(Calendar.YEAR) == calendarItem.get(Calendar.YEAR) &&
-                calendarToday.get(Calendar.DAY_OF_YEAR) == calendarItem.get(Calendar.DAY_OF_YEAR)
-
-        calendarToday.timeInMillis = System.currentTimeMillis()
-        calendarToday.add(Calendar.DAY_OF_YEAR, -1)
-        val isYesterday = calendarToday.get(Calendar.YEAR) == calendarItem.get(Calendar.YEAR) &&
-                calendarToday.get(Calendar.DAY_OF_YEAR) == calendarItem.get(Calendar.DAY_OF_YEAR)
-
-        calendarToday.timeInMillis = System.currentTimeMillis() // reset
-
-        if (isSameDay) {
-            todayList.add(session)
-        } else if (isYesterday) {
-            yesterdayList.add(session)
-        } else {
-            olderList.add(session)
-        }
-    }
-
-    return mapOf(
-        "Today" to todayList,
-        "Yesterday" to yesterdayList,
-        "Older" to olderList
-    )
 }

@@ -2,33 +2,29 @@ package com.hash3.physicsai.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import java.util.UUID
 
-@Entity(tableName = "chat_sessions")
-data class ChatSessionEntity(
-    @PrimaryKey
-    val id: String = UUID.randomUUID().toString(),
-    val title: String = "New Physics Chat",
-    val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+@Entity(tableName = "chats")
+data class ChatEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "messages")
 data class MessageEntity(
-    @PrimaryKey
-    val id: String = UUID.randomUUID().toString(),
-    val sessionId: String,
-    val sender: String, // "user" or "ai"
-    val content: String,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val chatId: Long,
+    val prompt: String,
+    val response: String,
+    val imageUrl: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "tasks")
 data class TaskEntity(
-    @PrimaryKey
-    val id: String = UUID.randomUUID().toString(),
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val title: String,
-    val description: String = "",
-    val isCompleted: Boolean = false,
+    val description: String,
+    val status: String = "PENDING",
     val dueDate: Long = System.currentTimeMillis()
 )
