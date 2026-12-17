@@ -7,21 +7,21 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface ChatDao {
-    @Query("SELECT * FROM chats ORDER BY timestamp DESC")
-    fun getAllChats(): Flow<List<ChatEntity>>
+interface ConversationDao {
+    @Query("SELECT * FROM conversations ORDER BY createdAt DESC")
+    fun getAllConversations(): Flow<List<ConversationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertChat(chat: ChatEntity): Long
+    suspend fun insertConversation(conversation: ConversationEntity): Long
 
-    @Query("DELETE FROM chats WHERE id = :chatId")
-    suspend fun deleteChat(chatId: Long)
+    @Query("DELETE FROM conversations WHERE id = :id")
+    suspend fun deleteConversation(id: Long)
 }
 
 @Dao
 interface MessageDao {
-    @Query("SELECT * FROM messages WHERE chatId = :chatId ORDER BY timestamp ASC")
-    fun getMessagesForChat(chatId: Long): Flow<List<MessageEntity>>
+    @Query("SELECT * FROM messages WHERE conversationId = :convId ORDER BY timestamp ASC")
+    fun getMessagesForConversation(convId: Long): Flow<List<MessageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(message: MessageEntity): Long
@@ -33,8 +33,8 @@ interface TaskDao {
     fun getAllTasks(): Flow<List<TaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntity): Long
+    suspend fun insertTask(task: TaskEntity)
 
-    @Query("UPDATE tasks SET status = :status, progress = :progress WHERE id = :taskId")
-    suspend fun updateTaskStatus(taskId: Long, status: String, progress: Float)
+    @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :taskId")
+    suspend fun updateTaskCompletion(taskId: Long, isCompleted: Boolean)
 }

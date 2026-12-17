@@ -16,31 +16,30 @@ data class Part(val text: String)
 data class GeminiResponse(val candidates: List<Candidate>?)
 data class Candidate(val content: Content?)
 
-interface GeminiApiService {
+interface GeminiApi {
     @POST("v1beta/models/{model}:generateContent")
     suspend fun generateContent(
         @Path("model") model: String,
         @Query("key") apiKey: String,
         @Body request: GeminiRequest
     ): GeminiResponse
+}
 
-    companion object {
-        private const val BASE_URL = "https://generativelanguage.googleapis.com/"
-
-        fun create(): GeminiApiService {
-            val logging = HttpLoggingInterceptor().apply {
+object GeminiNetwork {
+    private val client by lazy {
+        OkHttpClient.Builder()
+            .addInterceptor(HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BODY
-            }
-            val client = OkHttpClient.Builder()
-                .addInterceptor(logging)
-                .build()
+            })
+            .build()
+    }
 
-            return Retrofit.Builder()
-                .baseUrl(BASE_URL)
-                .client(client)
-                .addConverterFactory(GsonConverterFactory.create())
-                .build()
-                .create(GeminiApiService::class.java)
-        }
+    val api: GeminiApi by lazy {
+        Retrofit.Builder()
+            .baseUrl("https://generativelanguage.googleapis.com/")
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(GeminiApi::class.java)
     }
 }

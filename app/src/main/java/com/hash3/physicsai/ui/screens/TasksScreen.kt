@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hash3.physicsai.data.local.TaskEntity
@@ -16,25 +16,16 @@ import com.hash3.physicsai.data.local.TaskEntity
 @Composable
 fun TasksScreen(
     tasks: List<TaskEntity>,
-    onAddTask: (String, String) -> Unit,
-    onBack: () -> Unit
+    onTaskCheckedChange: (Long, Boolean) -> Unit,
+    onBackClicked: () -> Unit
 ) {
-    var showDialog by remember { mutableStateOf(false) }
-    var title by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("AI Physics Tasks & Solver") },
+                title = { Text("Quantum Problem Solver") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBackClicked) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showDialog = true }) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Add Task")
                     }
                 }
             )
@@ -49,67 +40,52 @@ fun TasksScreen(
         ) {
             items(tasks) { task ->
                 ElevatedCard(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = task.title, style = MaterialTheme.typography.titleLarge)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = task.description, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(modifier = Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(text = "Status: ${task.status}", style = MaterialTheme.typography.labelLarge)
-                            Text(text = "${(task.progress * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = task.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Checkbox(
+                                checked = task.isCompleted,
+                                onCheckedChange = { checked ->
+                                    onTaskCheckedChange(task.id, checked)
+                                }
+                            )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { task.progress },
-                            modifier = Modifier.fillMaxWidth()
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = task.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = task.physicsFormula,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
                 }
             }
-        }
-
-        if (showDialog) {
-            AlertDialog(
-                onDismissRequest = { showDialog = false },
-                title = { Text("New Physics Problem") },
-                text = {
-                    Column {
-                        OutlinedTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            label = { Text("Problem Title") }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = desc,
-                            onValueChange = { desc = it },
-                            label = { Text("Description / Formula") }
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = {
-                        if (title.isNotBlank()) {
-                            onAddTask(title, desc)
-                            title = ""
-                            desc = ""
-                            showDialog = false
-                        }
-                    }) {
-                        Text("Add")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDialog = false }) {
-                        Text("Cancel")
-                    }
-                }
-            )
         }
     }
 }

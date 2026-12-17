@@ -1,28 +1,33 @@
 package com.hash3.physicsai.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImageGenScreen(onBack: () -> Unit) {
-    var prompt by remember { mutableStateOf("Double slit quantum interference pattern") }
-    var generating by remember { mutableStateOf(false) }
+fun ImageGenScreen(
+    onBackClicked: () -> Unit
+) {
+    var frequency by remember { mutableStateOf(2f) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Simulation Visualizer") },
+                title = { Text("Simulations & Wave Functions") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBackClicked) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -33,47 +38,94 @@ fun ImageGenScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
+            Text(
+                text = "Harmonic Oscillator Wavefunction",
+                style = MaterialTheme.typography.titleLarge
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Real-time interactive quantum wave simulation",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            ElevatedCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium),
-                contentAlignment = Alignment.Center
+                    .height(300.dp),
+                shape = MaterialTheme.shapes.large
             ) {
-                if (generating) {
-                    CircularProgressIndicator()
-                } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Rounded.Science, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Simulation Render Ready", style = MaterialTheme.typography.titleMedium)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val primaryColor = MaterialTheme.colorScheme.primary
+                    val secondaryColor = MaterialTheme.colorScheme.secondary
+
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val width = size.width
+                        val height = size.height
+                        val midY = height / 2
+
+                        // Axis
+                        drawLine(
+                            color = Color.Gray,
+                            start = Offset(0f, midY),
+                            end = Offset(width, midY),
+                            strokeWidth = 2f
+                        )
+
+                        val wavePath = Path()
+                        val probabilityPath = Path()
+
+                        val step = 4f
+                        var x = 0f
+                        while (x <= width) {
+                            val angle = (x / width) * 4f * Math.PI.toFloat() * frequency
+                            val y = midY - sin(angle) * 80f
+                            val probY = midY - (sin(angle) * sin(angle)) * 60f
+
+                            if (x == 0f) {
+                                wavePath.moveTo(x, y)
+                                probabilityPath.moveTo(x, probY)
+                            } else {
+                                wavePath.lineTo(x, y)
+                                probabilityPath.lineTo(x, probY)
+                            }
+                            x += step
+                        }
+
+                        drawPath(
+                            path = wavePath,
+                            color = primaryColor,
+                            style = Stroke(width = 4f)
+                        )
+                        drawPath(
+                            path = probabilityPath,
+                            color = secondaryColor.copy(alpha = 0.6f),
+                            style = Stroke(width = 3f)
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
-            OutlinedTextField(
-                value = prompt,
-                onValueChange = { prompt = it },
-                label = { Text("Simulation Prompt") },
-                modifier = Modifier.fillMaxWidth()
+            Text(text = "Frequency Multiplier: ${frequency.toInt()}x", style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            Slider(
+                value = frequency,
+                onValueChange = { frequency = it },
+                valueRange = 1f..10f,
+                steps = 8
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    generating = true
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Generate Visual Simulation")
-            }
         }
     }
 }

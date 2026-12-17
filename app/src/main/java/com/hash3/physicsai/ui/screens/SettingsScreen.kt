@@ -2,31 +2,29 @@ package com.hash3.physicsai.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     currentApiKey: String,
-    currentModel: String,
-    onSaveKey: (String) -> Unit,
-    onSaveModel: (String) -> Unit,
-    onBack: () -> Unit
+    onSaveApiKey: (String) -> Unit,
+    onBackClicked: () -> Unit
 ) {
-    var apiKey by remember { mutableStateOf(currentApiKey) }
-    var model by remember { mutableStateOf(currentModel) }
-    var saved by remember { mutableStateOf(false) }
+    var apiKeyInput by remember { mutableStateOf(currentApiKey) }
+    var savedMessage by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text("Settings & API Configuration") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBackClicked) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -37,38 +35,54 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedTextField(
-                value = apiKey,
-                onValueChange = { apiKey = it },
-                label = { Text("Gemini API Key") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+            Text(
+                text = "Gemini API Key",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "Enter your Google Gemini API key to power intelligent physics calculations and real-time chat responses.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             OutlinedTextField(
-                value = model,
-                onValueChange = { model = it },
-                label = { Text("AI Model (e.g. gemini-1.5-flash)") },
+                value = apiKeyInput,
+                onValueChange = { apiKeyInput = it },
+                label = { Text("API Key") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                shape = MaterialTheme.shapes.medium
             )
 
             Button(
                 onClick = {
-                    onSaveKey(apiKey)
-                    onSaveModel(model)
-                    saved = true
+                    onSaveApiKey(apiKeyInput)
+                    savedMessage = true
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
-                Text("Save Settings")
+                Icon(Icons.Rounded.Save, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Save API Key")
             }
 
-            if (saved) {
-                Text("Settings saved successfully!", color = MaterialTheme.colorScheme.primary)
+            if (savedMessage) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = "API Key saved successfully!",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(12.dp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
             }
         }
     }

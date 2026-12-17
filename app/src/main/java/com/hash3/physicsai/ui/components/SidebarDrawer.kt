@@ -1,6 +1,7 @@
 package com.hash3.physicsai.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,51 +12,53 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.hash3.physicsai.data.local.ChatEntity
+import com.hash3.physicsai.data.local.ConversationEntity
 
 @Composable
 fun SidebarDrawer(
-    chats: List<ChatEntity>,
-    currentChatId: Long?,
-    onNewChat: () -> Unit,
-    onSelectChat: (Long) -> Unit,
-    onDeleteChat: (Long) -> Unit,
-    onNavigateToTasks: () -> Unit,
-    onNavigateToImageGen: () -> Unit,
-    onNavigateToSettings: () -> Unit,
-    onCloseDrawer: () -> Unit
+    conversations: List<ConversationEntity>,
+    currentConversationId: Long?,
+    onNewChatClicked: () -> Unit,
+    onConversationSelected: (Long) -> Unit,
+    onDeleteConversation: (Long) -> Unit,
+    onTasksClicked: () -> Unit,
+    onImageGenClicked: () -> Unit,
+    onSettingsClicked: () -> Unit
 ) {
-    ModalDrawerSheet {
+    ModalDrawerSheet(
+        modifier = Modifier.width(300.dp)
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxHeight()
-                .width(300.dp)
-                .background(MaterialTheme.colorScheme.surface)
+                .fillMaxSize()
                 .padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "PhysicsAI",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                IconButton(onClick = onCloseDrawer) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close Drawer")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Science,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Physics AI",
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
-                onClick = {
-                    onNewChat()
-                    onCloseDrawer()
-                },
-                modifier = Modifier.fillMaxWidth()
+                onClick = onNewChatClicked,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -64,59 +67,87 @@ fun SidebarDrawer(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("Recent Chats", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = "Navigation",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            NavigationDrawerItem(
+                label = { Text("Quantum Problem Solver") },
+                selected = false,
+                onClick = onTasksClicked,
+                icon = { Icon(Icons.Rounded.Assignment, contentDescription = null) },
+                shape = MaterialTheme.shapes.medium
+            )
+            NavigationDrawerItem(
+                label = { Text("Simulations & Graphs") },
+                selected = false,
+                onClick = onImageGenClicked,
+                icon = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
+                shape = MaterialTheme.shapes.medium
+            )
+            NavigationDrawerItem(
+                label = { Text("Settings & API Key") },
+                selected = false,
+                onClick = onSettingsClicked,
+                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                shape = MaterialTheme.shapes.medium
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Divider()
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Recent Conversations",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(chats) { chat ->
-                    NavigationDrawerItem(
-                        label = { Text(chat.title, maxLines = 1) },
-                        selected = chat.id == currentChatId,
-                        onClick = {
-                            onSelectChat(chat.id)
-                            onCloseDrawer()
-                        },
-                        badge = {
-                            IconButton(onClick = { onDeleteChat(chat.id) }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Delete Chat", modifier = Modifier.size(18.dp))
+                items(conversations) { conv ->
+                    val isSelected = conv.id == currentConversationId
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onConversationSelected(conv.id) },
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = conv.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1
+                            )
+                            IconButton(
+                                onClick = { onDeleteConversation(conv.id) },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Delete",
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
-                    )
+                    }
                 }
             }
-
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
-
-            NavigationDrawerItem(
-                label = { Text("AI Tasks & Solver") },
-                icon = { Icon(Icons.Rounded.Assignment, contentDescription = null) },
-                selected = false,
-                onClick = {
-                    onNavigateToTasks()
-                    onCloseDrawer()
-                }
-            )
-            NavigationDrawerItem(
-                label = { Text("Simulation Visualizer") },
-                icon = { Icon(Icons.Rounded.Image, contentDescription = null) },
-                selected = false,
-                onClick = {
-                    onNavigateToImageGen()
-                    onCloseDrawer()
-                }
-            )
-            NavigationDrawerItem(
-                label = { Text("Settings") },
-                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                selected = false,
-                onClick = {
-                    onNavigateToSettings()
-                    onCloseDrawer()
-                }
-            )
         }
     }
 }

@@ -1,18 +1,13 @@
 package com.hash3.physicsai.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.hash3.physicsai.ui.components.SidebarDrawer
 import com.hash3.physicsai.ui.screens.*
 import com.hash3.physicsai.ui.viewmodel.PhysicsViewModel
@@ -20,9 +15,7 @@ import kotlinx.coroutines.launch
 
 sealed class Screen(val route: String) {
     object Welcome : Screen("welcome")
-    object Chat : Screen("chat/{chatId}") {
-        fun createRoute(chatId: Long) = "chat/$chatId"
-    }
+    object Chat : Screen("chat")
     object Tasks : Screen("tasks")
     object ImageGen : Screen("image_gen")
     object Settings : Screen("settings")
@@ -35,81 +28,92 @@ fun AppNavigation() {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    val chats by viewModel.chats.collectAsState()
+    val conversations by viewModel.conversations.collectAsState()
+    val currentConvId by viewModel.currentConversationId.collectAsState()
+    val messages by viewModel.currentMessages.collectAsState()
     val tasks by viewModel.tasks.collectAsState()
     val apiKey by viewModel.apiKey.collectAsState()
-    val model by viewModel.model.collectAsState()
 
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             SidebarDrawer(
-                chats = chats,
-                currentChatId = null,
-                onNewChat = {
-                    viewModel.createChat("New Physics Consultation") { newId ->
-                        navController.navigate(Screen.Chat.createRoute(newId))
+                conversations = conversations,
+                currentConversationId = currentConvId,
+                onNewChatClicked = {
+                    scope.launch { drawerState.close() }
+                    viewModel.createNewChat {
+                        navController.navigate(Screen.Chat.route) {
+                            popUpTo(Screen.Welcome.route)
+                        }
                     }
                 },
-                onSelectChat = { chatId ->
-                    navController.navigate(Screen.Chat.createRoute(chatId))
+                onConversationSelected = { id ->
+                    scope.launch { drawerState.close() }
+                    viewModel.selectConversation(id)
+                    navController.navigate(Screen.Chat.route) {
+                        popUpTo(Screen.Welcome.route)
+                    }
                 },
-                onDeleteChat = { chatId ->
-                    viewModel.deleteChat(chatId)
+                onDeleteConversation = { id ->
+                    viewModel.deleteConversation(id)
                 },
-                onNavigateToTasks = { navController.navigate(Screen.Tasks.route) },
-                onNavigateToImageGen = { navController.navigate(Screen.ImageGen.route) },
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                onCloseDrawer = { scope.launch { drawerState.close() } }
+                onTasksClicked = {
+                    scope.launch { drawerState.close() }
+                    navController.navigate(Screen.Tasks.route)
+                },
+                onImageGenClicked = {
+                    scope.launch { drawerState.close() }
+                    navController.navigate(Screen.ImageGen.route)
+                },
+                onSettingsClicked = {
+                    scope.launch { drawerState.close() }
+                    navController.navigate(Screen.Settings.route)
+                }
             )
         }
     ) {
-        NavHost(navController = navController, startDestination = Screen.Welcome.route) {
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Welcome.route
+        ) {
             composable(Screen.Welcome.route) {
                 NewChatWelcomeScreen(
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onStartChat = {
-                        viewModel.createChat("Initial Physics Discussion") { newId ->
-                            navController.navigate(Screen.Chat.createRoute(newId))
+                    onSuggestionClicked = { prompt ->
+                        viewModel.createNewChat(title = prompt.take(30)) {
+                            viewModel.sendMessage(prompt)
+                            navController.navigate(Screen.Chat.route)
                         }
-                    }
+                    },
+                    onMenuClicked = { scope.launch { drawerState.open() } }
                 )
             }
-            composable(
-                route = Screen.Chat.route,
-                arguments = listOf(navArgument("chatId") { type = NavType.LongType })
-            ) { backStackEntry ->
-                val chatId = backStackEntry.arguments?.getLong("chatId") ?: 0L
-                val messages by viewModel.getMessages(chatId).collectAsState()
-
+            composable(Screen.Chat.route) {
                 ChatScreen(
-                    chatId = chatId,
                     messages = messages,
-                    apiKey = apiKey,
-                    model = model,
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onSendMessage = { text ->
-                        viewModel.sendMessage(chatId, text, apiKey, model)
-                    }
+                    onSendMessage = { text -> viewModel.sendMessage(text) },
+                    onMenuClicked = { scope.launch { drawerState.open() } }
                 )
             }
             composable(Screen.Tasks.route) {
                 TasksScreen(
                     tasks = tasks,
-                    onAddTask = { title, desc -> viewModel.addTask(title, desc) },
-                    onBack = { navController.popBackStack() }
+                    onTaskCheckedChange = { taskId, completed ->
+                        viewModel.updateTaskStatus(taskId, completed)
+                    },
+                    onBackClicked = { navController.popBackStack() }
                 )
             }
             composable(Screen.ImageGen.route) {
-                ImageGenScreen(onBack = { navController.popBackStack() })
+                ImageGenScreen(
+                    onBackClicked = { navController.popBackStack() }
+                )
             }
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     currentApiKey = apiKey,
-                    currentModel = model,
-                    onSaveKey = { viewModel.saveApiKey(it) },
-                    onSaveModel = { viewModel.saveModel(it) },
-                    onBack = { navController.popBackStack() }
+                    onSaveApiKey = { key -> viewModel.setApiKey(key) },
+                    onBackClicked = { navController.popBackStack() }
                 )
             }
         }

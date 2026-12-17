@@ -1,70 +1,102 @@
 package com.hash3.physicsai.ui.viewmodel
 
 import android.app.Application
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.hash3.physicsai.data.local.ChatEntity
+import com.hash3.physicsai.data.local.ConversationEntity
 import com.hash3.physicsai.data.local.MessageEntity
+import com.hash3.physicsai.data.local.PhysicsDatabase
 import com.hash3.physicsai.data.local.TaskEntity
 import com.hash3.physicsai.data.repository.PhysicsRepository
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+private val Context.dataStore by preferencesDataStore(name = "settings")
+
 class PhysicsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = PhysicsRepository(application)
 
-    val apiKey: StateFlow<String> = repository.apiKeyFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
-    val model: StateFlow<String> = repository.modelFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "gemini-1.5-flash")
+    private val db = PhysicsDatabase.getDatabase(application)
+    private val repository = PhysicsRepository(db.conversationDao(), db.messageDao(), db.taskDao())
 
-    val chats: StateFlow<List<ChatEntity>> = repository.getAllChats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val tasks: StateFlow<List<TaskEntity>> = repository.getAllTasks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val conversations: StateFlow<List<ConversationEntity>> = repository.allConversations
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    fun saveApiKey(key: String) {
-        viewModelScope.launch { repository.saveApiKey(key) }
-    }
+    val tasks: StateFlow<List<TaskEntity>> = repository.allTasks
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    fun saveModel(m: String) {
-        viewModelScope.launch { repository.saveModel(m) }
-    }
+    private val _currentConversationId = MutableStateFlow<Long?>(null)
+    val currentConversationId: StateFlow<Long?> = _currentConversationId
 
-    fun createChat(title: String, onCreated: (Long) -> Unit) {
+    val currentMessages: StateFlow<List<MessageEntity>> = _currentConversationId
+        .flatMapLatest { id ->
+            if (id != null) repository.getMessages(id) else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    private val _apiKey = MutableStateFlow("")
+    val apiKey: StateFlow<String> = _apiKey
+
+    init {
         viewModelScope.launch {
-            val id = repository.createChat(title)
+            getApplication<Application>().dataStore.data.collect { prefs ->
+                _apiKey.value = prefs[API_KEY_PREF] ?: ""
+            }
+        }
+    }
+
+    fun setApiKey(key: String) {
+        _apiKey.value = key
+        viewModelScope.launch {
+            getApplication<Application>().dataStore.edit { prefs ->
+                prefs[API_KEY_PREF] = key
+            }
+        }
+    }
+
+    fun selectConversation(id: Long?) {
+        _currentConversationId.value = id
+    }
+
+    fun createNewChat(title: String = "New Physics Query", onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = repository.createConversation(title)
+            _currentConversationId.value = id
             onCreated(id)
         }
     }
 
-    fun deleteChat(chatId: Long) {
-        viewModelScope.launch { repository.deleteChat(chatId) }
-    }
-
-    fun getMessages(chatId: Long): StateFlow<List<MessageEntity>> {
-        return repository.getMessages(chatId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    }
-
-    fun sendMessage(chatId: Long, text: String, currentKey: String, currentModel: String) {
+    fun deleteConversation(id: Long) {
         viewModelScope.launch {
-            repository.sendMessage(chatId, "user", text)
-            val aiResponse = if (currentKey.isBlank()) {
-                "Please configure your Gemini API key in Settings to get real AI physics responses."
-            } else {
-                repository.queryGemini(currentKey, currentModel, text)
+            repository.deleteConversation(id)
+            if (_currentConversationId.value == id) {
+                _currentConversationId.value = null
             }
-            repository.sendMessage(chatId, "ai", aiResponse)
         }
     }
 
-    fun addTask(title: String, desc: String) {
+    fun sendMessage(text: String) {
+        val convId = _currentConversationId.value ?: return
+        if (text.isBlank()) return
+
         viewModelScope.launch {
-            repository.insertTask(TaskEntity(title = title, description = desc, status = "In Progress", progress = 0.5f))
+            repository.saveMessage(convId, "user", text)
+            // AI response
+            val aiReply = repository.askGemini(_apiKey.value, text)
+            repository.saveMessage(convId, "model", aiReply)
         }
     }
 
-    fun updateTask(id: Long, status: String, progress: Float) {
+    fun updateTaskStatus(taskId: Long, isCompleted: Boolean) {
         viewModelScope.launch {
-            repository.updateTaskStatus(id, status, progress)
+            repository.updateTaskStatus(taskId, isCompleted)
         }
+    }
+
+    companion object {
+        private val API_KEY_PREF = stringPreferencesKey("gemini_api_key")
     }
 }
