@@ -10,8 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io")
     }
 }
-
-rootProject.name = "AIAndroidApp"
+rootProject.name = "PHYSICS AI"
 include(":app")
