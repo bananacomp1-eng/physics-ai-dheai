@@ -4,21 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
+import androidx.activity.viewModels
 import com.hash3.physicsai.navigation.AppNavigation
 import com.hash3.physicsai.ui.theme.PhysicsAITheme
+import com.hash3.physicsai.ui.viewmodel.PhysicsViewModel
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: PhysicsViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             PhysicsAITheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNavigation()
-                }
+                AppNavigation(viewModel = viewModel)
             }
         }
     }
