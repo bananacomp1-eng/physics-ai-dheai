@@ -1,7 +1,6 @@
 package com.hash3.physicsai.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -13,33 +12,33 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = NeonCyan,
-    onPrimary = DeepSpaceNavy,
-    primaryContainer = ElectricBlue,
-    onPrimaryContainer = TextPrimaryDark,
-    secondary = ElectricBlue,
-    onSecondary = TextPrimaryDark,
-    background = DeepSpaceNavy,
-    onBackground = TextPrimaryDark,
-    surface = SurfaceDark,
-    onSurface = TextPrimaryDark,
-    surfaceVariant = CardDark,
-    onSurfaceVariant = TextSecondaryDark
+    primary = PrimaryNeonBlue,
+    secondary = SecondaryNeonPurple,
+    tertiary = AccentCyan,
+    background = DarkBackground,
+    surface = DarkSurface,
+    surfaceVariant = DarkSurfaceVariant,
+    onPrimary = TextPrimary,
+    onSecondary = TextPrimary,
+    onBackground = TextPrimary,
+    onSurface = TextPrimary,
+    onSurfaceVariant = TextSecondary,
+    outline = BorderColor
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = NeonCyanLight,
-    onPrimary = CleanWhite,
-    primaryContainer = ElectricBlueLight,
-    onPrimaryContainer = CleanWhite,
-    secondary = ElectricBlueLight,
-    onSecondary = CleanWhite,
-    background = SurfaceLight,
-    onBackground = TextPrimaryLight,
-    surface = CleanWhite,
-    onSurface = TextPrimaryLight,
-    surfaceVariant = CardLight,
-    onSurfaceVariant = TextSecondaryLight
+    primary = PrimaryNeonBlue,
+    secondary = SecondaryNeonPurple,
+    tertiary = AccentCyan,
+    background = LightBackground,
+    surface = LightSurface,
+    surfaceVariant = LightSurfaceVariant,
+    onPrimary = LightSurface,
+    onSecondary = LightSurface,
+    onBackground = LightTextPrimary,
+    onSurface = LightTextPrimary,
+    onSurfaceVariant = LightTextSecondary,
+    outline = LightBorderColor
 )
 
 @Composable

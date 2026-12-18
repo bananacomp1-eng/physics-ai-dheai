@@ -12,32 +12,32 @@ interface ConversationDao {
     fun getAllConversations(): Flow<List<ConversationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertConversation(conversation: ConversationEntity)
+    suspend fun insertConversation(conversation: ConversationEntity): Long
 
-    @Query("DELETE FROM conversations WHERE id = :conversationId")
-    suspend fun deleteConversation(conversationId: String)
+    @Query("DELETE FROM conversations WHERE id = :id")
+    suspend fun deleteConversation(id: Long)
 }
 
 @Dao
 interface MessageDao {
-    @Query("SELECT * FROM messages WHERE conversationId = :conversationId ORDER BY timestamp ASC")
-    fun getMessagesForConversation(conversationId: String): Flow<List<MessageEntity>>
+    @Query("SELECT * FROM messages WHERE conversationId = :convId ORDER BY timestamp ASC")
+    fun getMessagesForConversation(convId: Long): Flow<List<MessageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMessage(message: MessageEntity)
-
-    @Query("DELETE FROM messages WHERE conversationId = :conversationId")
-    suspend fun deleteMessagesForConversation(conversationId: String)
+    suspend fun insertMessage(message: MessageEntity): Long
 }
 
 @Dao
-interface PhysicsTaskDao {
-    @Query("SELECT * FROM tasks")
-    fun getAllTasks(): Flow<List<PhysicsTaskEntity>>
+interface TaskDao {
+    @Query("SELECT * FROM tasks ORDER BY dueDate ASC")
+    fun getAllTasks(): Flow<List<TaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: PhysicsTaskEntity)
+    suspend fun insertTask(task: TaskEntity): Long
 
-    @Query("UPDATE tasks SET solved = :solved WHERE id = :taskId")
-    suspend fun updateTaskSolved(taskId: Long, solved: Boolean)
+    @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :id")
+    suspend fun updateTaskStatus(id: Long, isCompleted: Boolean)
+
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun deleteTask(id: Long)
 }
